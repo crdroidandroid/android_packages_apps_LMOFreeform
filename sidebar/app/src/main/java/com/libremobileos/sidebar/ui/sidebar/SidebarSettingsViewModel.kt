@@ -95,6 +95,18 @@ class SidebarSettingsViewModel(private val application: Application) : AndroidVi
         }
     }
 
+    private val launcherAppsCallback = object : LauncherApps.Callback() {
+        override fun onPackageRemoved(packageName: String, user: UserHandle) = initAllAppList()
+        override fun onPackageAdded(packageName: String, user: UserHandle) = initAllAppList()
+        override fun onPackageChanged(packageName: String, user: UserHandle) = initAllAppList()
+        override fun onPackagesAvailable(
+            packageNames: Array<out String>, user: UserHandle, replacing: Boolean,
+        ) = initAllAppList()
+        override fun onPackagesUnavailable(
+            packageNames: Array<out String>, user: UserHandle, replacing: Boolean,
+        ) = initAllAppList()
+    }
+
     private val appPredictionCallback = AppPredictor.Callback { targets ->
         logger.d("appPredictionCallback targets: ${targets.size}")
         predictedKeys.value = targets
@@ -114,6 +126,7 @@ class SidebarSettingsViewModel(private val application: Application) : AndroidVi
             if (isPredictedAppsEnabled()) registerAppPredictionCallback()
             observePinnedApps()
             initAllAppList()
+            launcherApps.registerCallback(launcherAppsCallback)
             appContext.registerReceiverAsUser(
                 userProfileReceiver,
                 UserHandle.CURRENT,
@@ -131,6 +144,7 @@ class SidebarSettingsViewModel(private val application: Application) : AndroidVi
         logger.d("onCleared")
         if (!isEnabled) return
         unregisterAppPredictionCallback()
+        launcherApps.unregisterCallback(launcherAppsCallback)
         appContext.unregisterReceiver(userProfileReceiver)
     }
 
