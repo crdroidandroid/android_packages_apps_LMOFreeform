@@ -148,7 +148,12 @@ class FreeformTaskStackListener(
 
     override fun onTaskDisplayChanged(taskId: Int, newDisplayId: Int) {
         if (taskId == this.taskId && newDisplayId == Display.DEFAULT_DISPLAY) {
-            window.postOnHandler { destroy("onTaskDisplayChanged: $taskId to main display") }
+            window.postOnHandler {
+                destroy(
+                    "onTaskDisplayChanged: $taskId to main display",
+                    delayDisplayRelease = true,
+                )
+            }
         } else if (newDisplayId == displayId) {
             this.taskId = taskId
             dlog(TAG, "onTaskDisplayChanged: $taskId to freeform display")

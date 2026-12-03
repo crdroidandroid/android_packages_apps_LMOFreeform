@@ -66,6 +66,10 @@ class FreeformWindow(
         ServiceThread("FreeformWindow", Process.THREAD_PRIORITY_DISPLAY, false /*allowIo*/)
             .apply { start() }
     private val workerHandler = workerThread.threadHandler
+    private val releaseDisplayRunnable = Runnable {
+        LMOFreeformServiceHolder.releaseFreeform(this@FreeformWindow)
+        workerThread.quitSafely()
+    }
     
     private var appPackageName: String = ""
     private var appIcon: Drawable? = null
@@ -93,6 +97,8 @@ class FreeformWindow(
         private const val FREEFORM_PACKAGE = "com.libremobileos.freeform"
         private const val FREEFORM_LAYOUT = "view_freeform"
         private const val WINDOW_DESTROY_WAIT_MS = 10000L
+        // Long enough for the transition that moves the task off this display to finish.
+        private const val DISPLAY_RELEASE_DELAY_MS = 500L
     }
 
     init {
@@ -505,7 +511,12 @@ class FreeformWindow(
             handler.postDelayed(destroyRunnable, WINDOW_DESTROY_WAIT_MS)
     }
 
-    fun destroy(callReason: String, shouldRemoveTask: Boolean = false) {
+    @JvmOverloads
+    fun destroy(
+        callReason: String,
+        shouldRemoveTask: Boolean = false,
+        delayDisplayRelease: Boolean = false,
+    ) {
         Slog.i(TAG, "destroy ${getFreeformId()}, displayId=$displayId callReason: $callReason")
         
         if (!isInitialized) {
@@ -526,9 +537,12 @@ class FreeformWindow(
             Slog.e(TAG, "Failed to remove rotation watcher", it)
         }
         
-        LMOFreeformServiceHolder.releaseFreeform(this)
         FreeformWindowManager.removeWindow(getFreeformId())
         windowManagerInt.unregisterDisplaySecureContentListener(this)
+        // The task leaving this display still hangs from its hierarchy until the transition ends.
+        workerHandler.removeCallbacks(releaseDisplayRunnable)
+        workerHandler.postDelayed(releaseDisplayRunnable,
+            if (delayDisplayRelease) DISPLAY_RELEASE_DELAY_MS else 0)
         
         freeformTaskStackListener?.taskId?.let {
             if (it != -1 && shouldRemoveTask) {
