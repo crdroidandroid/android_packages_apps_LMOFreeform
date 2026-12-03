@@ -114,6 +114,11 @@ class SidebarService : Service(), SharedPreferences.OnSharedPreferenceChangeList
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        if (serviceStarted) {
+            handleAction(intent?.action)
+            return START_STICKY
+        }
+
         userId = UserHandle.myUserId()
         if (userId != 0) {
             logger.d("not starting for non-system user $userId")
@@ -132,21 +137,7 @@ class SidebarService : Service(), SharedPreferences.OnSharedPreferenceChangeList
         iActivityManager.registerUserSwitchObserver(userSwitchObserver, TAG)
         
         serviceStarted = true
-        
-        intent?.action?.let { action ->
-            when (action) {
-                ACTION_GAME_START -> {
-                    logger.d("onStartCommand: GameSpace started")
-                    isGameSpaceActive = true
-                    updateSidebarVisibility()
-                }
-                ACTION_GAME_STOP -> {
-                    logger.d("onStartCommand: GameSpace stopped")
-                    isGameSpaceActive = false
-                    updateSidebarVisibility()
-                }
-            }
-        }
+        handleAction(intent?.action)
 
         isShowingSidebar = false
         showSideline = sharedPrefs.getBoolean(SIDELINE, false)
@@ -156,6 +147,21 @@ class SidebarService : Service(), SharedPreferences.OnSharedPreferenceChangeList
         logger.d("screenWidth=$screenWidth screenHeight=$screenHeight showSideline=$showSideline autoEnabled=$autoEnabled")
         if (shouldShow) showView()
         return START_STICKY
+    }
+
+    private fun handleAction(action: String?) {
+        when (action) {
+            ACTION_GAME_START -> {
+                logger.d("onStartCommand: GameSpace started")
+                isGameSpaceActive = true
+                updateSidebarVisibility()
+            }
+            ACTION_GAME_STOP -> {
+                logger.d("onStartCommand: GameSpace stopped")
+                isGameSpaceActive = false
+                updateSidebarVisibility()
+            }
+        }
     }
 
     override fun onConfigurationChanged(newConfig: Configuration) {
