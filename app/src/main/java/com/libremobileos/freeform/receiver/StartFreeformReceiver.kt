@@ -3,7 +3,6 @@ package com.libremobileos.freeform.receiver
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
-import com.libremobileos.freeform.LMOFreeform
 import com.libremobileos.freeform.LMOFreeformServiceManager
 import com.libremobileos.freeform.utils.Debug
 import com.libremobileos.freeform.utils.Logger
@@ -18,8 +17,6 @@ class StartFreeformReceiver : BroadcastReceiver() {
     companion object {
         private const val TAG = "StartFreeformReceiver"
         private const val ACTION = "com.libremobileos.freeform.START_FREEFORM"
-        private const val INITIAL_MAX_WIDTH = 600
-        private const val INITIAL_MAX_HEIGHT = 600
     }
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action == ACTION) {
@@ -30,24 +27,16 @@ class StartFreeformReceiver : BroadcastReceiver() {
             val taskId = intent.getIntExtra("taskId", -1)
 
             if (packageName != null && activityName != null) {
-                val sp = context.getSharedPreferences(LMOFreeform.CONFIG, Context.MODE_PRIVATE)
-                val screenWidth = context.resources.displayMetrics.widthPixels
-                val screenHeight = context.resources.displayMetrics.heightPixels
-                val screenDensityDpi = context.resources.displayMetrics.densityDpi
-                
-                val freeformWidth = sp.getInt("freeform_width", (screenWidth * 0.6f).roundToInt())
-                    .coerceAtMost(INITIAL_MAX_WIDTH)
-                val freeformHeight = sp.getInt("freeform_height", (screenHeight * 0.5f).roundToInt())
-                    .coerceAtMost(INITIAL_MAX_HEIGHT)
-                
+                // The window sizes itself from the display, only the density is used.
+                val metrics = context.resources.displayMetrics
                 LMOFreeformServiceManager.createWindow(
                     packageName,
                     activityName,
                     userId,
                     taskId,
-                    freeformWidth,
-                    freeformHeight,
-                    sp.getInt("freeform_dpi", screenDensityDpi),
+                    (metrics.widthPixels * 0.7f).roundToInt(),
+                    (metrics.heightPixels * 0.4f).roundToInt(),
+                    metrics.densityDpi,
                 )
             }
         }
