@@ -322,10 +322,11 @@ class FreeformWindow(
         minimizeView.setOnClickListener(LeftViewClickListener(this))
         if (isSidebarAllApps()) {
             maximizeView.visibility = View.GONE
+            pinView.visibility = View.GONE
         } else {
             maximizeView.setOnClickListener(MaximizeClickListener(this))
+            pinView.setOnClickListener(PinClickListener(this))
         }
-        pinView.setOnClickListener(PinClickListener(this))
         leftScaleView.setOnTouchListener(ScaleTouchListener(this, false))
         rightScaleView.setOnTouchListener(ScaleTouchListener(this))
 
