@@ -1,7 +1,12 @@
 package com.libremobileos.freeform.server.ui
 
 import android.annotation.SuppressLint
+import android.content.BroadcastReceiver
 import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.content.pm.ActivityInfo
+import android.content.res.Configuration
 import android.graphics.drawable.Drawable
 import android.hardware.display.DisplayManager
 import android.graphics.PixelFormat
@@ -47,7 +52,7 @@ class FreeformWindow(
     val windowManager = context.getSystemService(Context.WINDOW_SERVICE) as WindowManager
     val windowManagerInt = LocalServices.getService(WindowManagerInternal::class.java)
     val windowParams = WindowManager.LayoutParams()
-    private val resourceHolder = RemoteResourceHolder(context, FREEFORM_PACKAGE)
+    private var resourceHolder = RemoteResourceHolder(context, FREEFORM_PACKAGE)
     var freeformLayout: ViewGroup? = null
     var freeformRootView: ViewGroup? = null
     var freeformView: TextureView? = null
@@ -56,11 +61,26 @@ class FreeformWindow(
     private var minimizedIconContainer: View? = null
     private var minimizedIconImage: ImageView? = null
     var veilView: ViewGroup? = null
-    private var displayId = Display.INVALID_DISPLAY
+    var displayId = Display.INVALID_DISPLAY
+        private set
     var defaultDisplayWidth = context.resources.displayMetrics.widthPixels
     var defaultDisplayHeight = context.resources.displayMetrics.heightPixels
     var defaultDisplayRotation = context.display.rotation
     private val defaultDisplayInfo = DisplayInfo()
+    private val lastConfig = Configuration(context.resources.configuration)
+    private var keepSurfaceTexture = false
+    private var restoreBufferSize = false
+    private val configReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            val newConfig = context.resources.configuration
+            val diff = lastConfig.diff(newConfig)
+            lastConfig.setTo(newConfig)
+            if (diff and CHROME_CONFIG_CHANGES != 0) {
+                dlog(TAG, "config changed: ${Configuration.configurationDiffToString(diff)}")
+                recreateChrome()
+            }
+        }
+    }
     private val destroyRunnable = Runnable { destroy("destroyRunnable", true) }
     // Blocking ATM/DM calls go here so the window thread keeps draining input.
     private val workerThread =
@@ -119,6 +139,9 @@ class FreeformWindow(
         private const val MINIMIZED_PEEK_OFFSET_DP = 24
         // Long enough for the transition that moves the task off this display to finish.
         private const val DISPLAY_RELEASE_DELAY_MS = 500L
+        private const val CHROME_CONFIG_CHANGES = ActivityInfo.CONFIG_UI_MODE or
+                ActivityInfo.CONFIG_DENSITY or ActivityInfo.CONFIG_FONT_SCALE or
+                ActivityInfo.CONFIG_ASSETS_PATHS
     }
 
     init {
@@ -164,11 +187,16 @@ class FreeformWindow(
     }
 
     override fun onSurfaceTextureDestroyed(surfaceTexture: SurfaceTexture): Boolean {
-        return true
+        // Keep the texture backing the freeform display while the chrome is swapped.
+        return !keepSurfaceTexture
     }
 
     override fun onSurfaceTextureUpdated(surfaceTexture: SurfaceTexture) {
-        //NOT USED
+        // A re-attached texture gets reset to the view size; put the display size back.
+        if (restoreBufferSize) {
+            restoreBufferSize = false
+            surfaceTexture.setDefaultBufferSize(freeformConfig.freeformWidth, freeformConfig.freeformHeight)
+        }
     }
 
     override fun onDisplayAdd(displayId: Int) {
@@ -200,19 +228,10 @@ class FreeformWindow(
                 startApp()
             }
 
-            val layout = freeformLayout
-            if (layout == null) {
+            if (freeformLayout == null) {
                 Slog.e(TAG, "freeformLayout is null")
                 destroy("onDisplayAdd:freeformLayout is null")
-                return@post
             }
-            val arrowBack = resourceHolder.getLayoutChildViewByTag<View>(layout, "arrowBack")
-            if (null == arrowBack) {
-                Slog.e(TAG, "right&rightScale view is null")
-                destroy("onDisplayAdd:backView is null")
-                return@post
-            }
-            arrowBack.setOnClickListener(RightViewClickListener(displayId))
         }
     }
 
@@ -305,57 +324,11 @@ class FreeformWindow(
     @SuppressLint("WrongConstant")
     private fun addFreeformView(): Boolean {
         dlog(TAG, "addFreeformView")
-        val tmpFreeformLayout = resourceHolder.getLayout(FREEFORM_LAYOUT)!! ?: return false
-        freeformLayout = tmpFreeformLayout
-        freeformRootView = resourceHolder.getLayoutChildViewByTag<FrameLayout>(tmpFreeformLayout, "freeform_root") ?: return false
-        veilView = resourceHolder.getLayoutChildViewByTag<FrameLayout>(tmpFreeformLayout, "veilView") ?: return false
-        topBarView = resourceHolder.getLayoutChildViewByTag(tmpFreeformLayout, "topBarView") ?: return false
-        bottomBarView = resourceHolder.getLayoutChildViewByTag(tmpFreeformLayout, "bottomBarView") ?: return false
-        minimizedIconContainer = resourceHolder.getLayoutChildViewByTag(tmpFreeformLayout, "minimizedIconContainer") ?: return false
-        minimizedIconImage = resourceHolder.getLayoutChildViewByTag(tmpFreeformLayout, "minimizedIconImage") ?: return false
-        val moveTouchListener = MoveTouchListener(this)
-        topBarView?.setOnTouchListener(moveTouchListener)
-        bottomBarView?.setOnTouchListener(moveTouchListener)
-        val appIconView = resourceHolder.getLayoutChildViewByTag<ImageView>(tmpFreeformLayout, "appIcon")
-        val packageNameView = resourceHolder.getLayoutChildViewByTag<TextView>(tmpFreeformLayout, "packageName")
-        val maximizeView = resourceHolder.getLayoutChildViewByTag<View>(tmpFreeformLayout, "maximizeView")
-        val closeView = resourceHolder.getLayoutChildViewByTag<View>(tmpFreeformLayout, "closeView")
-        val minimizeView = resourceHolder.getLayoutChildViewByTag<View>(tmpFreeformLayout, "minimizeView")
-        val leftScaleView = resourceHolder.getLayoutChildViewByTag<View>(tmpFreeformLayout, "leftScaleView")
-        val rightScaleView = resourceHolder.getLayoutChildViewByTag<View>(tmpFreeformLayout, "rightScaleView")
-        val veilAppIconView = resourceHolder.getLayoutChildViewByTag<ImageView>(tmpFreeformLayout, "veilAppIcon")
-        if (null == closeView || null == leftScaleView || null == rightScaleView 
-                || null == maximizeView || null == minimizeView || null == appIconView || null == packageNameView
-                || null == veilAppIconView) {
-            Slog.e(TAG, "left&leftScale&rightScale view is null")
-            destroy("addFreeformView:left&leftScale&rightScale view is null")
-            return false
-        }
-        veilAppIconView.setImageDrawable(appIcon)
-        appIconView.setImageDrawable(appIcon)
-        packageNameView.text = appPackageName
-        closeView.setOnClickListener(LeftViewClickListener(this))
-        if (isSidebarAllApps()) {
-            maximizeView.visibility = View.GONE
-            minimizeView.visibility = View.GONE
-        } else {
-            maximizeView.setOnClickListener(MaximizeClickListener(this))
-            minimizeView.setOnClickListener(MinimizeClickListener(this))
-        }
-        leftScaleView.setOnTouchListener(ScaleTouchListener(this, false))
-        rightScaleView.setOnTouchListener(ScaleTouchListener(this))
-
         freeformView = FreeformTextureView(context).apply {
             setOnTouchListener(this@FreeformWindow)
             surfaceTextureListener = this@FreeformWindow
         }
-        val rootView = freeformRootView ?: return false
-        val view = freeformView ?: return false
-        rootView.layoutParams = rootView.layoutParams.apply {
-            width = freeformConfig.width
-            height = freeformConfig.height
-        }
-        rootView.addView(view, ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+        if (!inflateChrome()) return false
         windowParams.apply {
             type = WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
             width = WindowManager.LayoutParams.WRAP_CONTENT
@@ -378,11 +351,118 @@ class FreeformWindow(
             windowManager.addView(freeformLayout, windowParams)
             displayManager.registerDisplayListener(displayListener, handler)
             windowManagerInt.registerDisplaySecureContentListener(this)
+            context.registerReceiver(configReceiver,
+                IntentFilter(Intent.ACTION_CONFIGURATION_CHANGED), null, handler)
         }.onFailure {
             Slog.e(TAG, "addView failed: $it")
             return false
         }
         return true
+    }
+
+    /**
+     * Inflates the window chrome and hosts [freeformView] in it.
+     * Called in system handler
+     */
+    @SuppressLint("ClickableViewAccessibility")
+    private fun inflateChrome(): Boolean {
+        val tmpFreeformLayout = resourceHolder.getLayout(FREEFORM_LAYOUT) ?: return false
+        freeformLayout = tmpFreeformLayout
+        freeformRootView = resourceHolder.getLayoutChildViewByTag<FrameLayout>(tmpFreeformLayout, "freeform_root") ?: return false
+        veilView = resourceHolder.getLayoutChildViewByTag<FrameLayout>(tmpFreeformLayout, "veilView") ?: return false
+        topBarView = resourceHolder.getLayoutChildViewByTag(tmpFreeformLayout, "topBarView") ?: return false
+        bottomBarView = resourceHolder.getLayoutChildViewByTag(tmpFreeformLayout, "bottomBarView") ?: return false
+        minimizedIconContainer = resourceHolder.getLayoutChildViewByTag(tmpFreeformLayout, "minimizedIconContainer") ?: return false
+        minimizedIconImage = resourceHolder.getLayoutChildViewByTag(tmpFreeformLayout, "minimizedIconImage") ?: return false
+        val moveTouchListener = MoveTouchListener(this)
+        topBarView?.setOnTouchListener(moveTouchListener)
+        bottomBarView?.setOnTouchListener(moveTouchListener)
+        val appIconView = resourceHolder.getLayoutChildViewByTag<ImageView>(tmpFreeformLayout, "appIcon")
+        val packageNameView = resourceHolder.getLayoutChildViewByTag<TextView>(tmpFreeformLayout, "packageName")
+        val maximizeView = resourceHolder.getLayoutChildViewByTag<View>(tmpFreeformLayout, "maximizeView")
+        val closeView = resourceHolder.getLayoutChildViewByTag<View>(tmpFreeformLayout, "closeView")
+        val minimizeView = resourceHolder.getLayoutChildViewByTag<View>(tmpFreeformLayout, "minimizeView")
+        val arrowBack = resourceHolder.getLayoutChildViewByTag<View>(tmpFreeformLayout, "arrowBack")
+        val leftScaleView = resourceHolder.getLayoutChildViewByTag<View>(tmpFreeformLayout, "leftScaleView")
+        val rightScaleView = resourceHolder.getLayoutChildViewByTag<View>(tmpFreeformLayout, "rightScaleView")
+        val veilAppIconView = resourceHolder.getLayoutChildViewByTag<ImageView>(tmpFreeformLayout, "veilAppIcon")
+        if (null == closeView || null == leftScaleView || null == rightScaleView 
+                || null == maximizeView || null == minimizeView || null == appIconView || null == packageNameView
+                || null == veilAppIconView || null == arrowBack) {
+            Slog.e(TAG, "left&leftScale&rightScale view is null")
+            destroy("inflateChrome:left&leftScale&rightScale view is null")
+            return false
+        }
+        veilAppIconView.setImageDrawable(appIcon)
+        appIconView.setImageDrawable(appIcon)
+        packageNameView.text = appPackageName
+        closeView.setOnClickListener(LeftViewClickListener(this))
+        if (isSidebarAllApps()) {
+            maximizeView.visibility = View.GONE
+            minimizeView.visibility = View.GONE
+        } else {
+            maximizeView.setOnClickListener(MaximizeClickListener(this))
+            minimizeView.setOnClickListener(MinimizeClickListener(this))
+        }
+        arrowBack.setOnClickListener(RightViewClickListener(this))
+        leftScaleView.setOnTouchListener(ScaleTouchListener(this, false))
+        rightScaleView.setOnTouchListener(ScaleTouchListener(this))
+
+        val rootView = freeformRootView ?: return false
+        val view = freeformView ?: return false
+        rootView.layoutParams = rootView.layoutParams.apply {
+            width = freeformConfig.width
+            height = freeformConfig.height
+        }
+        rootView.addView(view, ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+        if (freeformConfig.isHangUp) showMinimizedViews(true)
+        return true
+    }
+
+    /**
+     * Re-inflates the chrome so it picks up theme, density and font changes.
+     * Called in system handler
+     */
+    private fun recreateChrome() {
+        val layout = freeformLayout ?: return
+        val view = freeformView ?: return
+        val texture = view.surfaceTexture ?: return
+        dlog(TAG, "recreateChrome")
+        keepSurfaceTexture = true
+        runCatching { windowManager.removeViewImmediate(layout) }
+            .onFailure { Slog.e(TAG, "removeViewImmediate failed: $it") }
+        keepSurfaceTexture = false
+        (view.parent as? ViewGroup)?.removeView(view)
+        resourceHolder = RemoteResourceHolder(context, FREEFORM_PACKAGE)
+        if (!inflateChrome()) {
+            texture.release()
+            destroy("recreateChrome failed", shouldRemoveTask = true)
+            return
+        }
+        view.setSurfaceTexture(texture)
+        restoreBufferSize = true
+        runCatching {
+            windowManager.addView(freeformLayout, windowParams)
+        }.onFailure {
+            Slog.e(TAG, "addView failed: $it")
+            destroy("recreateChrome:addView failed", shouldRemoveTask = true)
+            return
+        }
+        if (freeformConfig.isHangUp) toMinimizedIcon()
+        resizeFreeformDisplay()
+    }
+
+    @SuppressLint("ClickableViewAccessibility")
+    private fun showMinimizedViews(minimized: Boolean) {
+        val chromeVisibility = if (minimized) View.GONE else View.VISIBLE
+        topBarView?.visibility = chromeVisibility
+        bottomBarView?.visibility = chromeVisibility
+        freeformRootView?.visibility = chromeVisibility
+        if (minimized) veilView?.visibility = View.GONE
+        minimizedIconContainer?.apply {
+            visibility = if (minimized) View.VISIBLE else View.GONE
+            setOnTouchListener(if (minimized) MinimizedIconTouchListener(this@FreeformWindow) else null)
+        }
     }
 
     /**
@@ -392,10 +472,7 @@ class FreeformWindow(
     fun handleHangUp() {
         val rootView = freeformRootView ?: return
         val layout = freeformLayout ?: return
-        val topBar = topBarView ?: return
-        val bottomBar = bottomBarView ?: return
         val view = freeformView ?: return
-        val iconContainer = minimizedIconContainer ?: return
 
         dlog(TAG, "handleHangUp isHangUp=${freeformConfig.isHangUp}")
         if (freeformConfig.isHangUp) {
@@ -415,11 +492,7 @@ class FreeformWindow(
                 height = freeformConfig.height
             }
             windowManager.updateViewLayout(layout, windowParams)
-            iconContainer.setOnTouchListener(null)
-            iconContainer.visibility = View.GONE
-            rootView.visibility = View.VISIBLE
-            topBar.visibility = View.VISIBLE
-            bottomBar.visibility = View.VISIBLE
+            showMinimizedViews(false)
             freeformConfig.isHangUp = false
             view.setOnTouchListener(this)
         } else {
@@ -427,12 +500,7 @@ class FreeformWindow(
                 notInHangUpX = windowParams.x
                 notInHangUpY = windowParams.y
             }
-            topBar.visibility = View.GONE
-            bottomBar.visibility = View.GONE
-            rootView.visibility = View.GONE
-            veilView?.visibility = View.GONE
-            iconContainer.visibility = View.VISIBLE
-            iconContainer.setOnTouchListener(MinimizedIconTouchListener(this))
+            showMinimizedViews(true)
             windowParams.flags = windowParams.flags and
                     WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM.inv()
             freeformConfig.isHangUp = true
@@ -581,6 +649,7 @@ class FreeformWindow(
         }
         
         displayManager.unregisterDisplayListener(displayListener)
+        runCatching { context.unregisterReceiver(configReceiver) }
         
         FreeformWindowManager.removeWindow(getFreeformId())
         windowManagerInt.unregisterDisplaySecureContentListener(this)

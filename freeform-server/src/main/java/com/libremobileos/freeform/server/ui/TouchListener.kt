@@ -79,9 +79,10 @@ class MinimizeClickListener(private val window: FreeformWindow): View.OnClickLis
     }
 }
 
-class RightViewClickListener(private val displayId: Int) : View.OnClickListener {
+class RightViewClickListener(private val window: FreeformWindow) : View.OnClickListener {
     override fun onClick(v: View) {
-        LMOFreeformServiceHolder.back(displayId)
+        if (window.displayId == Display.INVALID_DISPLAY) return
+        LMOFreeformServiceHolder.back(window.displayId)
     }
 }
 
