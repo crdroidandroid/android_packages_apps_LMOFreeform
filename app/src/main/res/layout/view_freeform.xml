@@ -40,7 +40,7 @@
                 android:textSize="11sp"
                 android:textColor="@color/color_text"
                 app:layout_constraintStart_toEndOf="@id/appIcon"
-                app:layout_constraintEnd_toStartOf="@id/pinView"
+                app:layout_constraintEnd_toStartOf="@id/minimizeView"
                 app:layout_constraintTop_toTopOf="parent"
                 app:layout_constraintBottom_toBottomOf="parent" />
             <View
@@ -49,26 +49,6 @@
                 android:layout_height="0dp"
                 android:tag="spacer"
                 app:layout_constraintStart_toEndOf="@id/packageName"
-                app:layout_constraintEnd_toStartOf="@id/pinView"
-                app:layout_constraintTop_toTopOf="parent"
-                app:layout_constraintBottom_toBottomOf="parent" />
-            <ImageView
-                android:id="@+id/pinView"
-                android:layout_width="24dp"
-                android:layout_height="16dp"
-                android:layout_marginEnd="6dp"
-                android:tag="pinView"
-                android:src="@drawable/ic_pin"
-                app:layout_constraintEnd_toStartOf="@id/maximizeView"
-                app:layout_constraintTop_toTopOf="parent"
-                app:layout_constraintBottom_toBottomOf="parent" />
-            <ImageView
-                android:id="@+id/maximizeView"
-                android:layout_width="24dp"
-                android:layout_height="16dp"
-                android:layout_marginEnd="6dp"
-                android:tag="maximizeView"
-                android:src="@drawable/ic_maximize"
                 app:layout_constraintEnd_toStartOf="@id/minimizeView"
                 app:layout_constraintTop_toTopOf="parent"
                 app:layout_constraintBottom_toBottomOf="parent" />
@@ -79,6 +59,26 @@
                 android:layout_marginEnd="6dp"
                 android:tag="minimizeView"
                 android:src="@drawable/ic_minimize"
+                app:layout_constraintEnd_toStartOf="@id/maximizeView"
+                app:layout_constraintTop_toTopOf="parent"
+                app:layout_constraintBottom_toBottomOf="parent" />
+            <ImageView
+                android:id="@+id/maximizeView"
+                android:layout_width="24dp"
+                android:layout_height="16dp"
+                android:layout_marginEnd="6dp"
+                android:tag="maximizeView"
+                android:src="@drawable/ic_maximize"
+                app:layout_constraintEnd_toStartOf="@id/closeView"
+                app:layout_constraintTop_toTopOf="parent"
+                app:layout_constraintBottom_toBottomOf="parent" />
+            <ImageView
+                android:id="@+id/closeView"
+                android:layout_width="24dp"
+                android:layout_height="16dp"
+                android:layout_marginEnd="6dp"
+                android:tag="closeView"
+                android:src="@drawable/ic_close"
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintTop_toTopOf="parent"
                 app:layout_constraintBottom_toBottomOf="parent" />
@@ -111,6 +111,37 @@
                 android:layout_height="48dp"
                 android:layout_centerInParent="true"/>
         </FrameLayout>
+
+        <LinearLayout
+            android:id="@+id/minimized_icon_container"
+            android:tag="minimizedIconContainer"
+            android:layout_width="@dimen/minimized_container_width"
+            android:layout_height="@dimen/minimized_container_height"
+            android:visibility="gone"
+            android:background="@drawable/minimized_icon_bg"
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:paddingStart="4dp"
+            app:layout_constraintTop_toTopOf="parent"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintEnd_toEndOf="parent">
+
+            <ImageView
+                android:layout_width="12dp"
+                android:layout_height="24dp"
+                android:src="@drawable/chevron_left"
+                android:tint="@color/color_minimized_foreground" />
+
+            <ImageView
+                android:id="@+id/minimized_icon_image"
+                android:tag="minimizedIconImage"
+                android:layout_width="@dimen/minimized_icon_size"
+                android:layout_height="@dimen/minimized_icon_size"
+                android:layout_weight="1"
+                android:padding="4dp"
+                android:scaleType="centerInside" />
+        </LinearLayout>
 
         <androidx.constraintlayout.widget.ConstraintLayout
             android:id="@+id/bottomBar"

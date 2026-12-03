@@ -13,7 +13,6 @@ import android.view.Display
 import android.view.DisplayInfo
 import android.graphics.Matrix
 import android.view.InputDevice
-import android.view.GestureDetector
 import android.view.IRotationWatcher
 import android.view.MotionEvent
 import android.view.Surface
@@ -31,6 +30,7 @@ import com.libremobileos.freeform.ILMOFreeformDisplayCallback
 import com.libremobileos.freeform.server.Debug.dlog
 import com.libremobileos.freeform.server.LMOFreeformServiceHolder
 import com.libremobileos.freeform.server.SystemServiceHolder
+import com.libremobileos.freeform.server.util.dpToPx
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
@@ -53,12 +53,13 @@ class FreeformWindow(
     var freeformView: TextureView? = null
     private var topBarView: View? = null
     private var bottomBarView: View? = null
+    private var minimizedIconContainer: View? = null
+    private var minimizedIconImage: ImageView? = null
     var veilView: ViewGroup? = null
     private var displayId = Display.INVALID_DISPLAY
     var defaultDisplayWidth = context.resources.displayMetrics.widthPixels
     var defaultDisplayHeight = context.resources.displayMetrics.heightPixels
     var defaultDisplayRotation = context.display.rotation
-    private val hangUpGestureListener = HangUpGestureListener(this)
     private val defaultDisplayInfo = DisplayInfo()
     private val destroyRunnable = Runnable { destroy("destroyRunnable", true) }
     // Blocking ATM/DM calls go here so the window thread keeps draining input.
@@ -89,7 +90,7 @@ class FreeformWindow(
                 defaultDisplayRotation = context.display.rotation
                 measureSize()
                 changeOrientation()
-                if (freeformConfig.isHangUp) toHangUp()
+                if (freeformConfig.isHangUp) toMinimizedIcon()
                 else makeSureFreeformInScreen()
                 measureScale()
                 resizeFreeformDisplay()
@@ -104,6 +105,9 @@ class FreeformWindow(
         private const val WINDOW_DESTROY_WAIT_MS = 10000L
         private const val SIDEBAR_PACKAGE = "com.libremobileos.sidebar"
         private const val ALL_APP_ACTIVITY = "com.libremobileos.sidebar.ui.all_app.AllAppActivity"
+        private const val MINIMIZED_CONTAINER_WIDTH_DP = 88
+        private const val MINIMIZED_CONTAINER_HEIGHT_DP = 72
+        private const val MINIMIZED_PEEK_OFFSET_DP = 24
         // Long enough for the transition that moves the task off this display to finish.
         private const val DISPLAY_RELEASE_DELAY_MS = 500L
     }
@@ -298,19 +302,21 @@ class FreeformWindow(
         veilView = resourceHolder.getLayoutChildViewByTag<FrameLayout>(tmpFreeformLayout, "veilView") ?: return false
         topBarView = resourceHolder.getLayoutChildViewByTag(tmpFreeformLayout, "topBarView") ?: return false
         bottomBarView = resourceHolder.getLayoutChildViewByTag(tmpFreeformLayout, "bottomBarView") ?: return false
+        minimizedIconContainer = resourceHolder.getLayoutChildViewByTag(tmpFreeformLayout, "minimizedIconContainer") ?: return false
+        minimizedIconImage = resourceHolder.getLayoutChildViewByTag(tmpFreeformLayout, "minimizedIconImage") ?: return false
         val moveTouchListener = MoveTouchListener(this)
         topBarView?.setOnTouchListener(moveTouchListener)
         bottomBarView?.setOnTouchListener(moveTouchListener)
         val appIconView = resourceHolder.getLayoutChildViewByTag<ImageView>(tmpFreeformLayout, "appIcon")
         val packageNameView = resourceHolder.getLayoutChildViewByTag<TextView>(tmpFreeformLayout, "packageName")
         val maximizeView = resourceHolder.getLayoutChildViewByTag<View>(tmpFreeformLayout, "maximizeView")
+        val closeView = resourceHolder.getLayoutChildViewByTag<View>(tmpFreeformLayout, "closeView")
         val minimizeView = resourceHolder.getLayoutChildViewByTag<View>(tmpFreeformLayout, "minimizeView")
-        val pinView = resourceHolder.getLayoutChildViewByTag<View>(tmpFreeformLayout, "pinView")
         val leftScaleView = resourceHolder.getLayoutChildViewByTag<View>(tmpFreeformLayout, "leftScaleView")
         val rightScaleView = resourceHolder.getLayoutChildViewByTag<View>(tmpFreeformLayout, "rightScaleView")
         val veilAppIconView = resourceHolder.getLayoutChildViewByTag<ImageView>(tmpFreeformLayout, "veilAppIcon")
-        if (null == minimizeView || null == leftScaleView || null == rightScaleView 
-                || null == maximizeView || null == pinView || null == appIconView || null == packageNameView
+        if (null == closeView || null == leftScaleView || null == rightScaleView 
+                || null == maximizeView || null == minimizeView || null == appIconView || null == packageNameView
                 || null == veilAppIconView) {
             Slog.e(TAG, "left&leftScale&rightScale view is null")
             destroy("addFreeformView:left&leftScale&rightScale view is null")
@@ -319,13 +325,13 @@ class FreeformWindow(
         veilAppIconView.setImageDrawable(appIcon)
         appIconView.setImageDrawable(appIcon)
         packageNameView.text = appPackageName
-        minimizeView.setOnClickListener(LeftViewClickListener(this))
+        closeView.setOnClickListener(LeftViewClickListener(this))
         if (isSidebarAllApps()) {
             maximizeView.visibility = View.GONE
-            pinView.visibility = View.GONE
+            minimizeView.visibility = View.GONE
         } else {
             maximizeView.setOnClickListener(MaximizeClickListener(this))
-            pinView.setOnClickListener(PinClickListener(this))
+            minimizeView.setOnClickListener(MinimizeClickListener(this))
         }
         leftScaleView.setOnTouchListener(ScaleTouchListener(this, false))
         rightScaleView.setOnTouchListener(ScaleTouchListener(this))
@@ -377,55 +383,70 @@ class FreeformWindow(
         val topBar = topBarView ?: return
         val bottomBar = bottomBarView ?: return
         val view = freeformView ?: return
-        
+        val iconContainer = minimizedIconContainer ?: return
+
+        dlog(TAG, "handleHangUp isHangUp=${freeformConfig.isHangUp}")
         if (freeformConfig.isHangUp) {
+            freeformConfig.apply {
+                inHangUpX = windowParams.x
+                inHangUpY = windowParams.y
+            }
             windowParams.apply {
                 x = freeformConfig.notInHangUpX
                 y = freeformConfig.notInHangUpY
+                width = WindowManager.LayoutParams.WRAP_CONTENT
+                height = WindowManager.LayoutParams.WRAP_CONTENT
                 flags = flags or WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM
             }
-            rootView.layoutParams.apply {
+            rootView.layoutParams = rootView.layoutParams.apply {
                 width = freeformConfig.width
                 height = freeformConfig.height
             }
             windowManager.updateViewLayout(layout, windowParams)
+            iconContainer.setOnTouchListener(null)
+            iconContainer.visibility = View.GONE
+            rootView.visibility = View.VISIBLE
             topBar.visibility = View.VISIBLE
             bottomBar.visibility = View.VISIBLE
             freeformConfig.isHangUp = false
             view.setOnTouchListener(this)
         } else {
-            freeformConfig.notInHangUpX = windowParams.x
-            freeformConfig.notInHangUpY = windowParams.y
-            toHangUp()
+            freeformConfig.apply {
+                notInHangUpX = windowParams.x
+                notInHangUpY = windowParams.y
+            }
             topBar.visibility = View.GONE
             bottomBar.visibility = View.GONE
+            rootView.visibility = View.GONE
+            veilView?.visibility = View.GONE
+            iconContainer.visibility = View.VISIBLE
+            iconContainer.setOnTouchListener(MinimizedIconTouchListener(this))
+            windowParams.flags = windowParams.flags and
+                    WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM.inv()
             freeformConfig.isHangUp = true
-            val gestureDetector = GestureDetector(context, hangUpGestureListener)
-            view.setOnTouchListener { _, event ->
-                gestureDetector.onTouchEvent(event)
-                if (event.action == MotionEvent.ACTION_UP) makeSureFreeformInScreen()
-                true
-            }
+            toMinimizedIcon()
         }
     }
 
     /**
      * Called in system handler
      */
-    fun toHangUp() {
-        val rootView = freeformRootView ?: return
+    fun toMinimizedIcon() {
         val layout = freeformLayout ?: return
-        
+        val containerWidth = MINIMIZED_CONTAINER_WIDTH_DP.dpToPx(context).roundToInt()
+        val containerHeight = MINIMIZED_CONTAINER_HEIGHT_DP.dpToPx(context).roundToInt()
+        val peekOffset = MINIMIZED_PEEK_OFFSET_DP.dpToPx(context).roundToInt()
+        minimizedIconImage?.setImageDrawable(appIcon ?: context.packageManager.defaultActivityIcon)
         windowParams.apply {
-            x = (defaultDisplayWidth / 2 - freeformConfig.hangUpWidth / 2)
-            y = -(defaultDisplayHeight / 2 - freeformConfig.hangUpHeight / 2)
-            flags = flags xor WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM
+            width = containerWidth
+            height = containerHeight
+            x = if (freeformConfig.inHangUpX != -1) freeformConfig.inHangUpX
+                else defaultDisplayWidth / 2 - containerWidth / 2 + peekOffset
+            y = if (freeformConfig.inHangUpY != -1) freeformConfig.inHangUpY
+                else (-defaultDisplayHeight / 2 * 0.7).roundToInt()
         }
-        rootView.layoutParams = rootView.layoutParams.apply {
-            width = freeformConfig.hangUpWidth
-            height = freeformConfig.hangUpHeight
-        }
-        runCatching { windowManager.updateViewLayout(layout, windowParams) }.onFailure { Slog.e(TAG, "$it") }
+        runCatching { windowManager.updateViewLayout(layout, windowParams) }
+            .onFailure { Slog.e(TAG, "$it") }
     }
 
     /**
@@ -433,15 +454,14 @@ class FreeformWindow(
      */
     fun makeSureFreeformInScreen() {
         val rootView = freeformRootView ?: return
-        
-        if (!freeformConfig.isHangUp) {
-            val maxWidth = defaultDisplayWidth
-            val maxHeight = (defaultDisplayHeight * 0.9).roundToInt()
-            if (rootView.layoutParams.width > maxWidth || rootView.layoutParams.height > maxHeight) {
-                rootView.layoutParams = rootView.layoutParams.apply {
-                    width = min(rootView.width, maxWidth)
-                    height = min(rootView.height, maxHeight)
-                }
+        if (freeformConfig.isHangUp) return
+
+        val maxWidth = defaultDisplayWidth
+        val maxHeight = (defaultDisplayHeight * 0.9).roundToInt()
+        if (rootView.layoutParams.width > maxWidth || rootView.layoutParams.height > maxHeight) {
+            rootView.layoutParams = rootView.layoutParams.apply {
+                width = min(rootView.width, maxWidth)
+                height = min(rootView.height, maxHeight)
             }
         }
         if (windowParams.x < -(defaultDisplayWidth / 2)) FreeformAnimation.moveInScreenAnimator(windowParams.x, -(defaultDisplayWidth / 2), 300, true, this)
@@ -471,10 +491,11 @@ class FreeformWindow(
      */
     fun changeOrientation() {
         val rootView = freeformRootView ?: return
-        
+        if (freeformConfig.isHangUp) return
+
         rootView.layoutParams = rootView.layoutParams.apply {
-            width = if (freeformConfig.isHangUp) freeformConfig.hangUpWidth else freeformConfig.width
-            height = if (freeformConfig.isHangUp) freeformConfig.hangUpHeight else freeformConfig.height
+            width = freeformConfig.width
+            height = freeformConfig.height
         }
     }
 

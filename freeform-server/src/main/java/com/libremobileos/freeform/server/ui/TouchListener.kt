@@ -4,11 +4,12 @@ import android.annotation.SuppressLint
 import android.os.Build
 import android.util.Slog
 import android.view.Display
-import android.view.GestureDetector.SimpleOnGestureListener
 import android.view.MotionEvent
 import android.view.View
+import android.view.ViewConfiguration
 import com.libremobileos.freeform.server.LMOFreeformServiceHolder
 import com.libremobileos.freeform.server.SystemServiceHolder
+import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.roundToInt
 
@@ -70,9 +71,9 @@ class MaximizeClickListener(private val window: FreeformWindow): View.OnClickLis
 }
 
 /**
- * Pin freeform
+ * Minimize freeform
  */
-class PinClickListener(private val window: FreeformWindow): View.OnClickListener {
+class MinimizeClickListener(private val window: FreeformWindow): View.OnClickListener {
     override fun onClick(v: View) {
         window.postOnHandler { handleHangUp() }
     }
@@ -133,62 +134,38 @@ class ScaleTouchListener(private val window: FreeformWindow, private val isRight
     }
 }
 
-class HangUpGestureListener(private val window: FreeformWindow) : SimpleOnGestureListener() {
-    private var startX = 0
-    private var startY = 0
-    override fun onDown(e: MotionEvent): Boolean {
-        startX = window.windowParams.x
-        startY = window.windowParams.y
-        return super.onDown(e)
-    }
+class MinimizedIconTouchListener(private val window: FreeformWindow) : View.OnTouchListener {
+    private var startRawY = 0f
+    private var startWindowY = 0
+    private var hasMoved = false
 
-    override fun onSingleTapUp(e: MotionEvent): Boolean {
-        window.postOnHandler { handleHangUp() }
-        return true
-    }
-
-    override fun onScroll(
-        e1: MotionEvent?,
-        e2: MotionEvent,
-        distanceX: Float,
-        distanceY: Float
-    ): Boolean {
-        if (!isValidMotionEvent(e1) || !isValidMotionEvent(e2)) {
-            return true
-        }
-
-        val e1RawX = e1?.rawX ?: 0f
-        val e1RawY = e1?.rawY ?: 0f
-
-        if (!isValidCoordinate(e1RawX) || !isValidCoordinate(e1RawY) 
-                || !isValidCoordinate(e2.rawX) || !isValidCoordinate(e2.rawY)) {
-            return true
-        }
-        
-        val newX = (startX + e2.rawX - e1RawX).roundToInt()
-        val newY = (startY + e2.rawY - e1RawY).roundToInt()
-
-        try {
-            window.postOnHandler {
-                val layout = freeformLayout ?: return@postOnHandler
-                windowManager.updateViewLayout(layout, windowParams.apply {
-                    x = newX
-                    y = newY
+    @SuppressLint("ClickableViewAccessibility")
+    override fun onTouch(v: View, event: MotionEvent): Boolean {
+        val layout = window.freeformLayout ?: return true
+        when (event.action) {
+            MotionEvent.ACTION_DOWN -> {
+                startRawY = event.rawY
+                startWindowY = window.windowParams.y
+                hasMoved = false
+            }
+            MotionEvent.ACTION_MOVE -> {
+                val dy = event.rawY - startRawY
+                if (abs(dy) > ViewConfiguration.get(v.context).scaledTouchSlop) {
+                    hasMoved = true
+                }
+                val iconSizePx = window.windowParams.height
+                val maxY = window.defaultDisplayHeight / 2 - iconSizePx / 2
+                val minY = -(window.defaultDisplayHeight / 2 - iconSizePx / 2)
+                window.windowManager.updateViewLayout(layout, window.windowParams.apply {
+                    y = (startWindowY + dy).roundToInt().coerceIn(minY, maxY)
                 })
             }
-        } catch (e: Exception) {}
+            MotionEvent.ACTION_UP -> {
+                if (!hasMoved) {
+                    window.postOnHandler { handleHangUp() }
+                }
+            }
+        }
         return true
-    }
-
-    fun isValidMotionEvent(event: MotionEvent?): Boolean {
-        return event != null &&
-                !event.rawX.isNaN() &&
-                !event.rawY.isNaN() &&
-                event.rawX.isFinite() &&
-                event.rawY.isFinite()
-    }
-    
-    fun isValidCoordinate(coordinate: Float): Boolean {
-        return !coordinate.isNaN() && coordinate.isFinite()
     }
 }
