@@ -187,6 +187,7 @@ public class LMOFreeformDisplayAdapter extends DisplayAdapter {
                 mMode = createMode(width, height, mRefreshRate);
                 mDensityDpi = densityDpi;
                 mInfo = null;
+                mPendingChanges |= PENDING_RESIZE;
             }
         }
 
