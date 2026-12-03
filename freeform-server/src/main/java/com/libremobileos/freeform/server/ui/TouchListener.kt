@@ -57,12 +57,14 @@ class MaximizeClickListener(private val window: FreeformWindow): View.OnClickLis
         private const val TAG = "LMOFreeform/TouchListener"
     }
     override fun onClick(v: View) {
-        if (null != window.freeformTaskStackListener) {
-            if (window.freeformTaskStackListener!!.taskId == -1) {
-                Slog.e(TAG, "taskId is -1, can`t move")
-                return
-            }
-            runCatching { SystemServiceHolder.activityTaskManager.moveRootTaskToDisplay(window.freeformTaskStackListener!!.taskId, Display.DEFAULT_DISPLAY) }
+        val taskId = window.freeformTaskStackListener?.taskId ?: return
+        if (taskId == -1) {
+            Slog.e(TAG, "taskId is -1, cannot move")
+            return
+        }
+        window.postOnWorkerHandler {
+            runCatching { SystemServiceHolder.activityTaskManager.moveRootTaskToDisplay(taskId, Display.DEFAULT_DISPLAY) }
+                .onFailure { Slog.e(TAG, "moveRootTaskToDisplay failed: $it") }
         }
     }
 }
@@ -72,10 +74,7 @@ class MaximizeClickListener(private val window: FreeformWindow): View.OnClickLis
  */
 class PinClickListener(private val window: FreeformWindow): View.OnClickListener {
     override fun onClick(v: View) {
-        window.handler.post {
-            // hangup
-            window.handleHangUp()
-        }
+        window.postOnHandler { handleHangUp() }
     }
 }
 
@@ -116,20 +115,14 @@ class ScaleTouchListener(private val window: FreeformWindow, private val isRight
                 startY = event.rawY
             }
             MotionEvent.ACTION_UP -> {
-                freeformView.surfaceTexture?.let { surfaceTexture ->
+                if (freeformView.surfaceTexture != null) {
                     window.freeformConfig.width = rootView.layoutParams.width
                     window.freeformConfig.height = rootView.layoutParams.height
-                    window.handler.post { window.makeSureFreeformInScreen() }
+                    window.postOnHandler { makeSureFreeformInScreen() }
                     window.measureScale()
-                    LMOFreeformServiceHolder.resizeFreeform(
-                        window,
-                        window.freeformConfig.freeformWidth,
-                        window.freeformConfig.freeformHeight,
-                        window.freeformConfig.densityDpi
-                    )
-                    surfaceTexture.setDefaultBufferSize(window.freeformConfig.freeformWidth, window.freeformConfig.freeformHeight)
+                    window.resizeFreeformDisplay()
                     // Delay the unveiling until after the scaling is complete
-                    window.handler.postDelayed({
+                    rootView.postDelayed({
                         rootView.visibility = View.VISIBLE
                         veilView.visibility = View.GONE
                     }, 250)
@@ -150,7 +143,7 @@ class HangUpGestureListener(private val window: FreeformWindow) : SimpleOnGestur
     }
 
     override fun onSingleTapUp(e: MotionEvent): Boolean {
-        window.handler.post { window.handleHangUp() }
+        window.postOnHandler { handleHangUp() }
         return true
     }
 
@@ -176,9 +169,9 @@ class HangUpGestureListener(private val window: FreeformWindow) : SimpleOnGestur
         val newY = (startY + e2.rawY - e1RawY).roundToInt()
 
         try {
-            window.handler.post {
-                val layout = window.freeformLayout ?: return@post
-                window.windowManager.updateViewLayout(layout, window.windowParams.apply {
+            window.postOnHandler {
+                val layout = freeformLayout ?: return@postOnHandler
+                windowManager.updateViewLayout(layout, windowParams.apply {
                     x = newX
                     y = newY
                 })
