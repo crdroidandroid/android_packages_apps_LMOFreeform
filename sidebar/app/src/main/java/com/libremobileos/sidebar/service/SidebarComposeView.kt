@@ -6,12 +6,14 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material.icons.Icons
@@ -54,7 +56,12 @@ fun SidebarComposeView(
     // Create all items list
     val allItems = buildList {
         add(SidebarItem.AllApps(viewModel.allAppActivity))
-        addAll(sidebarAppList.map { SidebarItem.App(it) })
+        sidebarAppList.forEachIndexed { index, appInfo ->
+            if (!appInfo.isPinned && index > 0 && sidebarAppList[index - 1].isPinned) {
+                add(SidebarItem.Divider)
+            }
+            add(SidebarItem.App(appInfo))
+        }
         add(SidebarItem.Settings)
     }
     
@@ -105,7 +112,12 @@ fun SidebarComposeView(
                     8
                 ).dp)
             ) {
-                items(allItems) { item ->
+                items(
+                    items = allItems,
+                    span = { item ->
+                        GridItemSpan(if (item is SidebarItem.Divider) maxLineSpan else 1)
+                    }
+                ) { item ->
                     SidebarItemView(
                         item = item,
                         iconSize = iconSize,
@@ -157,6 +169,9 @@ private fun SidebarItemView(
                         }
                 )
             }
+            is SidebarItem.Divider -> {
+                HorizontalDivider(modifier = Modifier.width(iconSize.dp))
+            }
             is SidebarItem.Settings -> {
                 Icon(
                     imageVector = Icons.Outlined.Settings,
@@ -177,5 +192,6 @@ private fun SidebarItemView(
 private sealed class SidebarItem {
     data class AllApps(val appInfo: AppInfo) : SidebarItem()
     data class App(val appInfo: AppInfo) : SidebarItem()
+    data object Divider : SidebarItem()
     data object Settings : SidebarItem()
 }
