@@ -30,6 +30,7 @@ import android.widget.ImageView
 import android.widget.TextView
 import com.android.server.LocalServices
 import com.android.server.ServiceThread
+import com.android.server.wm.LMOFreeformImeHelper
 import com.android.server.wm.WindowManagerInternal
 import com.libremobileos.freeform.ILMOFreeformDisplayCallback
 import com.libremobileos.freeform.server.Debug.dlog
@@ -70,6 +71,19 @@ class FreeformWindow(
     private val lastConfig = Configuration(context.resources.configuration)
     private var keepSurfaceTexture = false
     private var restoreBufferSize = false
+    private var hasTopFocus = false
+    private val focusChangeListener = WindowManagerInternal.WindowFocusChangeListener {
+        val id = displayId
+        if (id == Display.INVALID_DISPLAY) return@WindowFocusChangeListener
+        val focused = windowManagerInt.topFocusedDisplayId == id
+        // The IME can only be up while this display has the top focus, so any IME request left
+        // when gaining or losing it is stale.
+        if (hasTopFocus != focused) {
+            dlog(TAG, "top focus ${if (focused) "entered" else "left"} display $id")
+            LMOFreeformImeHelper.clearImeRequests(id)
+        }
+        hasTopFocus = focused
+    }
     private val configReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
             val newConfig = context.resources.configuration
@@ -351,6 +365,7 @@ class FreeformWindow(
             windowManager.addView(freeformLayout, windowParams)
             displayManager.registerDisplayListener(displayListener, handler)
             windowManagerInt.registerDisplaySecureContentListener(this)
+            windowManagerInt.registerWindowFocusChangeListener(focusChangeListener)
             context.registerReceiver(configReceiver,
                 IntentFilter(Intent.ACTION_CONFIGURATION_CHANGED), null, handler)
         }.onFailure {
@@ -653,6 +668,7 @@ class FreeformWindow(
         
         FreeformWindowManager.removeWindow(getFreeformId())
         windowManagerInt.unregisterDisplaySecureContentListener(this)
+        windowManagerInt.unregisterWindowFocusChangeListener(focusChangeListener)
         // The task leaving this display still hangs from its hierarchy until the transition ends.
         workerHandler.removeCallbacks(releaseDisplayRunnable)
         workerHandler.postDelayed(releaseDisplayRunnable,
