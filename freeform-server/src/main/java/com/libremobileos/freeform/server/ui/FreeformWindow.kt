@@ -102,6 +102,8 @@ class FreeformWindow(
         private const val FREEFORM_PACKAGE = "com.libremobileos.freeform"
         private const val FREEFORM_LAYOUT = "view_freeform"
         private const val WINDOW_DESTROY_WAIT_MS = 10000L
+        private const val SIDEBAR_PACKAGE = "com.libremobileos.sidebar"
+        private const val ALL_APP_ACTIVITY = "com.libremobileos.sidebar.ui.all_app.AllAppActivity"
         // Long enough for the transition that moves the task off this display to finish.
         private const val DISPLAY_RELEASE_DELAY_MS = 500L
     }
@@ -318,7 +320,11 @@ class FreeformWindow(
         appIconView.setImageDrawable(appIcon)
         packageNameView.text = appPackageName
         minimizeView.setOnClickListener(LeftViewClickListener(this))
-        maximizeView.setOnClickListener(MaximizeClickListener(this))
+        if (isSidebarAllApps()) {
+            maximizeView.visibility = View.GONE
+        } else {
+            maximizeView.setOnClickListener(MaximizeClickListener(this))
+        }
         pinView.setOnClickListener(PinClickListener(this))
         leftScaleView.setOnTouchListener(ScaleTouchListener(this, false))
         rightScaleView.setOnTouchListener(ScaleTouchListener(this))
@@ -470,6 +476,9 @@ class FreeformWindow(
             height = if (freeformConfig.isHangUp) freeformConfig.hangUpHeight else freeformConfig.height
         }
     }
+
+    private fun isSidebarAllApps() =
+        appConfig.packageName == SIDEBAR_PACKAGE && appConfig.activityName == ALL_APP_ACTIVITY
 
     fun getFreeformId(): String {
         return "${appConfig.packageName},${appConfig.activityName},${appConfig.userId}"
