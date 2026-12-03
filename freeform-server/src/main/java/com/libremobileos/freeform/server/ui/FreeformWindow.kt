@@ -3,6 +3,7 @@ package com.libremobileos.freeform.server.ui
 import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.drawable.Drawable
+import android.hardware.display.DisplayManager
 import android.graphics.PixelFormat
 import android.graphics.SurfaceTexture
 import android.os.Build
@@ -13,7 +14,6 @@ import android.view.Display
 import android.view.DisplayInfo
 import android.graphics.Matrix
 import android.view.InputDevice
-import android.view.IRotationWatcher
 import android.view.MotionEvent
 import android.view.Surface
 import android.view.TextureView
@@ -81,20 +81,29 @@ class FreeformWindow(
     private var appIcon: Drawable? = null
     private var isInitialized = false
 
-    private val rotationWatcher = object : IRotationWatcher.Stub() {
-        override fun onRotationChanged(rotation: Int) {
-            dlog(TAG, "onRotationChanged($rotation)")
-            handler.post {
-                defaultDisplayWidth = context.resources.displayMetrics.widthPixels
-                defaultDisplayHeight = context.resources.displayMetrics.heightPixels
-                defaultDisplayRotation = context.display.rotation
-                measureSize()
-                changeOrientation()
-                if (freeformConfig.isHangUp) toMinimizedIcon()
-                else makeSureFreeformInScreen()
-                measureScale()
-                resizeFreeformDisplay()
-            }
+    private val displayManager = context.getSystemService(DisplayManager::class.java)
+    private val displayListener = object : DisplayManager.DisplayListener {
+        private val info = DisplayInfo()
+
+        override fun onDisplayAdded(displayId: Int) {}
+
+        override fun onDisplayRemoved(displayId: Int) {}
+
+        override fun onDisplayChanged(displayId: Int) {
+            if (displayId != Display.DEFAULT_DISPLAY) return
+            if (!displayManager.getDisplay(displayId).getDisplayInfo(info)) return
+            if (info.rotation == defaultDisplayRotation && info.appWidth == defaultDisplayWidth &&
+                    info.appHeight == defaultDisplayHeight) return
+            dlog(TAG, "default display changed: rotation=${info.rotation} ${info.appWidth}x${info.appHeight}")
+            defaultDisplayWidth = info.appWidth
+            defaultDisplayHeight = info.appHeight
+            defaultDisplayRotation = info.rotation
+            measureSize()
+            changeOrientation()
+            if (freeformConfig.isHangUp) toMinimizedIcon()
+            else makeSureFreeformInScreen()
+            measureScale()
+            resizeFreeformDisplay()
         }
     }
 
@@ -367,7 +376,7 @@ class FreeformWindow(
         
         runCatching {
             windowManager.addView(freeformLayout, windowParams)
-            SystemServiceHolder.windowManager.watchRotation(rotationWatcher, Display.DEFAULT_DISPLAY)
+            displayManager.registerDisplayListener(displayListener, handler)
             windowManagerInt.registerDisplaySecureContentListener(this)
         }.onFailure {
             Slog.e(TAG, "addView failed: $it")
@@ -571,11 +580,7 @@ class FreeformWindow(
             SystemServiceHolder.activityTaskManager.unregisterTaskStackListener(it)
         }
         
-        runCatching {
-            SystemServiceHolder.windowManager.removeRotationWatcher(rotationWatcher)
-        }.onFailure {
-            Slog.e(TAG, "Failed to remove rotation watcher", it)
-        }
+        displayManager.unregisterDisplayListener(displayListener)
         
         FreeformWindowManager.removeWindow(getFreeformId())
         windowManagerInt.unregisterDisplaySecureContentListener(this)
