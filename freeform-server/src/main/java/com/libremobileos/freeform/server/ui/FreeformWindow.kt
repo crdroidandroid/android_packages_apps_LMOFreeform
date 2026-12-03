@@ -537,6 +537,7 @@ class FreeformWindow(
         
         if (!isInitialized) {
             Slog.w(TAG, "destroy called on uninitialized window")
+            workerThread.quitSafely()
             return
         }
         
