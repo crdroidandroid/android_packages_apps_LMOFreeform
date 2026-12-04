@@ -6,6 +6,7 @@
 package com.libremobileos.freeform.server
 
 import android.annotation.SuppressLint
+import android.app.ActivityManager
 import android.app.ActivityOptions
 import android.app.ActivityThread
 import android.app.PendingIntent
@@ -76,11 +77,11 @@ object LMOFreeformServiceHolder {
         }.onFailure { Slog.e(TAG, "startApp failed", it) }.isSuccess
     }
 
-    fun startPendingIntent(pendingIntent: PendingIntent?, displayId: Int) {
-        if (pendingIntent == null) return
+    fun startPendingIntent(pendingIntent: PendingIntent?, displayId: Int): Boolean {
+        if (pendingIntent == null) return false
         val app = ActivityThread.currentActivityThread().applicationThread
-        try {
-            SystemServiceHolder.activityManager.sendIntentSender(
+        return try {
+            val result = SystemServiceHolder.activityManager.sendIntentSender(
                 app,
                 pendingIntent.target,
                 pendingIntent.whitelistToken,
@@ -91,8 +92,10 @@ object LMOFreeformServiceHolder {
                 null,
                 displayOptions(displayId).toBundle(),
             )
+            ActivityManager.isStartResultSuccessful(result)
         } catch (e: RemoteException) {
             Slog.e(TAG, "startPendingIntent failed!", e)
+            false
         }
     }
 
