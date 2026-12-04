@@ -1,0 +1,127 @@
+/*
+ * SPDX-FileCopyrightText: crDroid Android Project
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+package com.android.server.wm;
+
+import static com.android.server.wm.SurfaceAnimator.ANIMATION_TYPE_WINDOW_ANIMATION;
+
+import android.annotation.NonNull;
+import android.annotation.Nullable;
+import android.content.Context;
+import android.os.IBinder;
+import android.os.ServiceManager;
+import android.os.SystemClock;
+import android.util.proto.ProtoOutputStream;
+import android.view.SurfaceControl;
+
+import com.android.server.wm.SurfaceAnimator.AnimationType;
+import com.android.server.wm.SurfaceAnimator.OnAnimationFinishedCallback;
+
+import java.io.PrintWriter;
+
+/**
+ * Puts a window of LMOFreeform under an animation leash, so the launcher can animate it like a
+ * closing app without the window manager moving it in the meantime.
+ */
+public final class LMOFreeformWindowAnimator implements AnimationAdapter {
+
+    /** Called on a window manager thread with its lock held. */
+    public interface Callback {
+        void onCancelled();
+    }
+
+    private final WindowManagerService mWms;
+    private final Callback mCallback;
+    private SurfaceControl mLeash;
+    private OnAnimationFinishedCallback mFinishCallback;
+    private int mType;
+    private boolean mDone;
+
+    private LMOFreeformWindowAnimator(WindowManagerService wms, Callback callback) {
+        mWms = wms;
+        mCallback = callback;
+    }
+
+    /**
+     * Starts animating the window of {@code windowToken} (see {@code View#getWindowToken()}).
+     * The leash sits at the display origin, so the window keeps its screen position within it.
+     *
+     * @return the animator holding the leash, or null if the window cannot be animated
+     */
+    @Nullable
+    public static LMOFreeformWindowAnimator start(@NonNull IBinder windowToken,
+            @NonNull Callback callback) {
+        final WindowManagerService wms =
+                (WindowManagerService) ServiceManager.getService(Context.WINDOW_SERVICE);
+        if (wms == null) return null;
+        synchronized (wms.mGlobalLock) {
+            final WindowState win = wms.mWindowMap.get(windowToken);
+            if (win == null || !win.isVisible() || win.getSurfaceControl() == null) return null;
+            final LMOFreeformWindowAnimator animator = new LMOFreeformWindowAnimator(wms, callback);
+            final SurfaceControl.Transaction t = wms.mTransactionFactory.get();
+            win.startAnimation(t, animator, false /* hidden */, ANIMATION_TYPE_WINDOW_ANIMATION);
+            t.apply();
+            return animator.mLeash != null ? animator : null;
+        }
+    }
+
+    /** The leash to animate, valid until {@link #finish()} or cancellation. */
+    @NonNull
+    public SurfaceControl getLeash() {
+        return mLeash;
+    }
+
+    /** Hands the window back to the window manager. */
+    public void finish() {
+        final OnAnimationFinishedCallback finishCallback;
+        synchronized (mWms.mGlobalLock) {
+            if (mDone || mFinishCallback == null) return;
+            mDone = true;
+            finishCallback = mFinishCallback;
+        }
+        finishCallback.onAnimationFinished(mType, this);
+    }
+
+    @Override
+    public void startAnimation(@NonNull SurfaceControl animationLeash,
+            @NonNull SurfaceControl.Transaction t, @AnimationType int type,
+            @NonNull OnAnimationFinishedCallback finishCallback) {
+        mLeash = animationLeash;
+        mType = type;
+        mFinishCallback = finishCallback;
+    }
+
+    @Override
+    public void onAnimationCancelled(@Nullable SurfaceControl animationLeash) {
+        if (mDone) return;
+        mDone = true;
+        mCallback.onCancelled();
+    }
+
+    @Override
+    public boolean getShowWallpaper() {
+        return false;
+    }
+
+    @Override
+    public long getDurationHint() {
+        return 0;
+    }
+
+    @Override
+    public long getStatusBarTransitionsStartTime() {
+        return SystemClock.uptimeMillis();
+    }
+
+    @Override
+    public void dump(@NonNull PrintWriter pw, @NonNull String prefix) {
+        pw.print(prefix);
+        pw.println("LMOFreeformWindowAnimator");
+    }
+
+    @Override
+    public void dumpDebug(@NonNull ProtoOutputStream proto) {
+    }
+}

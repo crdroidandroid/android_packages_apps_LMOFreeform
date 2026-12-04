@@ -19,6 +19,7 @@ filegroup {
     srcs: [
         "java/com/android/server/display/LMOFreeformDisplayAdapter.java",
         "java/com/android/server/wm/LMOFreeformImeHelper.java",
+        "java/com/android/server/wm/LMOFreeformWindowAnimator.java",
     ],
     visibility: ["//frameworks/base/services/core"],
 }

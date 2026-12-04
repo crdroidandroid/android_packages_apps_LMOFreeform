@@ -21,14 +21,18 @@ import java.util.Map;
 
 import com.android.server.ServiceThread;
 
+import com.libremobileos.freeform.ILMOFreeformCloseAnimator;
 import com.libremobileos.freeform.ILMOFreeformDisplayCallback;
 import com.libremobileos.freeform.ILMOFreeformUIService;
+import com.libremobileos.freeform.server.ui.FreeformCloseAnimation;
 import com.libremobileos.freeform.server.ui.FreeformWindowManager;
 
 public class LMOFreeformUIService extends ILMOFreeformUIService.Stub {
 
     private static final String TAG = "LMOFreeform/LMOFreeformUIService";
     private static final String SERVICE_NAME = "lmo_freeform";
+    private static final String PERMISSION_START_FREEFORM =
+            "com.libremobileos.permission.START_FREEFORM";
 
     private Context systemContext = null;
     private DisplayManagerInternal displayManager = null;
@@ -116,6 +120,12 @@ public class LMOFreeformUIService extends ILMOFreeformUIService.Stub {
             throw new SecurityException("Caller must be system");
         }
         displayManager.releaseFreeform(appToken);
+    }
+
+    @Override
+    public void setCloseAnimator(ILMOFreeformCloseAnimator animator) {
+        systemContext.enforceCallingPermission(PERMISSION_START_FREEFORM, "setCloseAnimator");
+        FreeformCloseAnimation.INSTANCE.setAnimator(animator);
     }
 
     @Override
