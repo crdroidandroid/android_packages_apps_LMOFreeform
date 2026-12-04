@@ -82,6 +82,14 @@ class FreeformWindow(
         removeViewNow()
         removeTask()
     }
+    // Re-adding the window to raise it must not replay the enter and exit animations.
+    private val clearWindowAnimationsRunnable = Runnable {
+        val layout = freeformLayout ?: return@Runnable
+        if (isClosing || isViewRemoved || windowParams.windowAnimations == 0) return@Runnable
+        windowParams.windowAnimations = 0
+        runCatching { windowManager.updateViewLayout(layout, windowParams) }
+            .onFailure { Slog.w(TAG, "updateViewLayout failed: $it") }
+    }
     private val focusChangeListener = WindowManagerInternal.WindowFocusChangeListener {
         val id = displayId
         if (id == Display.INVALID_DISPLAY) return@WindowFocusChangeListener
@@ -163,6 +171,8 @@ class FreeformWindow(
         private const val HOME_CLOSE_START_TIMEOUT_MS = 300L
         private const val HOME_CLOSE_FINISH_TIMEOUT_MS = 2000L
         private const val WINDOW_CORNER_RADIUS_DP = 16
+        // Long enough for the enter animation of the window to finish.
+        private const val ENTER_ANIM_DURATION_MS = 500L
         private const val MINIMIZED_CORNER_RADIUS_DP = 12
         private const val SIDEBAR_PACKAGE = "com.libremobileos.sidebar"
         private const val ALL_APP_ACTIVITY = "com.libremobileos.sidebar.ui.all_app.AllAppActivity"
@@ -300,6 +310,7 @@ class FreeformWindow(
         newEvent.setSource(InputDevice.SOURCE_TOUCHSCREEN)
         LMOFreeformServiceHolder.touch(newEvent, displayId)
         newEvent.recycle()
+        if (event.actionMasked == MotionEvent.ACTION_UP) onUserInteraction()
         return true
     }
 
@@ -381,6 +392,8 @@ class FreeformWindow(
         
         runCatching {
             windowManager.addView(freeformLayout, windowParams)
+            FreeformWindowManager.moveToTop(this)
+            handler.postDelayed(clearWindowAnimationsRunnable, ENTER_ANIM_DURATION_MS)
             displayManager.registerDisplayListener(displayListener, handler)
             windowManagerInt.registerDisplaySecureContentListener(this)
             windowManagerInt.registerWindowFocusChangeListener(focusChangeListener)
@@ -484,6 +497,39 @@ class FreeformWindow(
         }
         if (freeformConfig.isHangUp) toMinimizedIcon()
         resizeFreeformDisplay()
+    }
+
+    /**
+     * Raises the window above the other freeform windows once the user interacted with it.
+     * Window manager can only restack overlays by adding them again, so keep the surface texture
+     * of the freeform display across that.
+     * Called in system handler
+     */
+    fun onUserInteraction() {
+        if (isClosing || isViewRemoved) return
+        if (!FreeformWindowManager.moveToTop(this)) return
+        val layout = freeformLayout ?: return
+        val view = freeformView ?: return
+        val texture = view.surfaceTexture ?: return
+        dlog(TAG, "bring ${getFreeformId()} to front")
+        handler.removeCallbacks(clearWindowAnimationsRunnable)
+        clearWindowAnimationsRunnable.run()
+        keepSurfaceTexture = true
+        val removed = runCatching { windowManager.removeViewImmediate(layout) }
+            .onFailure { Slog.e(TAG, "removeViewImmediate failed: $it") }
+            .isSuccess
+        keepSurfaceTexture = false
+        if (!removed) return
+        view.setSurfaceTexture(texture)
+        restoreBufferSize = true
+        runCatching {
+            windowManager.addView(layout, windowParams)
+        }.onFailure {
+            Slog.e(TAG, "addView failed: $it")
+            texture.release()
+            isViewRemoved = true
+            destroy("onUserInteraction:addView failed", shouldRemoveTask = true)
+        }
     }
 
     @SuppressLint("ClickableViewAccessibility")

@@ -37,6 +37,7 @@ class MoveTouchListener(
             }
             MotionEvent.ACTION_UP -> {
                 window.makeSureFreeformInScreen()
+                window.postOnHandler { onUserInteraction() }
             }
         }
         return true
@@ -120,7 +121,10 @@ class ScaleTouchListener(private val window: FreeformWindow, private val isRight
                 if (freeformView.surfaceTexture != null) {
                     window.freeformConfig.width = rootView.layoutParams.width
                     window.freeformConfig.height = rootView.layoutParams.height
-                    window.postOnHandler { makeSureFreeformInScreen() }
+                    window.postOnHandler {
+                        makeSureFreeformInScreen()
+                        onUserInteraction()
+                    }
                     window.measureScale()
                     window.resizeFreeformDisplay()
                     // Delay the unveiling until after the scaling is complete
@@ -165,6 +169,7 @@ class MinimizedIconTouchListener(private val window: FreeformWindow) : View.OnTo
                 if (!hasMoved) {
                     window.postOnHandler { handleHangUp() }
                 }
+                window.postOnHandler { onUserInteraction() }
             }
         }
         return true
