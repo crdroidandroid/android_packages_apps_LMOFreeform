@@ -39,6 +39,6 @@ public class LMOFreeformService {
     }
 
     public boolean isRunning() {
-        return null != SystemServiceHolder.inputManagerService;
+        return SystemServiceHolder.isInitialized();
     }
 }
