@@ -9,6 +9,7 @@
     <string name="sidebar_settings_description">Άνοιγμα ρυθμίσεων πλαϊνής μπάρας</string>
     <string name="sidebar_predicted_apps">Εμφάνιση προτάσεων εφαρμογών</string>
     <string name="sidebar_predicted_apps_summary">Εμφάνιση έως και 6 προτεινόμενων εφαρμογών κάτω από καρφιτσωμένες εφαρμογές</string>
+    <string name="sidebar_app_suggested_summary">Currently shown as a suggested app. Turn on to pin it at the top.</string>
     <string name="sidebar_auto_enable_selected_apps">Αυτόματη ενεργοποίηση πλαϊνής μπάρας για επιλεγμένες εφαρμογές</string>
     <string name="sidebar_auto_enable_selected_apps_summary">Αυτόματη εμφάνιση πλαϊνής μπάρας κατά την εκκίνηση ρυθμισμένων εφαρμογών</string>
     <string name="sidebar_per_app_config">Διαμόρφωση εφαρμογών</string>
