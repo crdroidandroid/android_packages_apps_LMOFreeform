@@ -42,6 +42,9 @@ class AllAppViewModel(private val application: Application): AndroidViewModel(ap
     val appListFlow: StateFlow<List<AppInfo>>
         get() = _appList.asStateFlow()
     private val _appList = MutableStateFlow<List<AppInfo>>(emptyList())
+    val isLoadingFlow: StateFlow<Boolean>
+        get() = _isLoading.asStateFlow()
+    private val _isLoading = MutableStateFlow(true)
     private val appComparator = AppComparator()
 
     private val appContext = application.applicationContext
@@ -150,6 +153,7 @@ class AllAppViewModel(private val application: Application): AndroidViewModel(ap
     }
 
     private fun initAllAppList() {
+        _isLoading.value = true
         viewModelScope.launch(Dispatchers.IO) {
             userManager.getSidebarFilteredUsers().forEach { userInfo ->
                 val list = launcherApps.getActivityList(null, userInfo.userHandle)
@@ -172,6 +176,7 @@ class AllAppViewModel(private val application: Application): AndroidViewModel(ap
             }
             Collections.sort(allAppList, appComparator)
             _appList.value = allAppList.toList()
+            _isLoading.value = false
         }
     }
 
