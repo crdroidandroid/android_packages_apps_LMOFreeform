@@ -9,6 +9,7 @@
     <string name="sidebar_settings_description">Kenar çubuğu ayarlarını aç</string>
     <string name="sidebar_predicted_apps">Uygulama önerileri</string>
     <string name="sidebar_predicted_apps_summary">Sabitlenmiş uygulamaların altında en fazla 6 önerilen uygulamayı göster</string>
+    <string name="sidebar_app_suggested_summary">Currently shown as a suggested app. Turn on to pin it at the top.</string>
     <string name="sidebar_auto_enable_selected_apps">Seçilen uygulamalar için kenar çubuğunu otomatik olarak etkinleştirin</string>
     <string name="sidebar_auto_enable_selected_apps_summary">Yapılandırılmış uygulamalar başlatıldığında kenar çubuğunu otomatik olarak göster</string>
     <string name="sidebar_per_app_config">Uygulamaları yapılandır</string>
