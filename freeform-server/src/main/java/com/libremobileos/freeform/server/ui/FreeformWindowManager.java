@@ -35,6 +35,7 @@ public class FreeformWindowManager {
         }
         freeformWindows.put(window.getFreeformId(), window);
         windowOrder.add(window);
+        updateActiveWindow();
     }
 
     /** Hides all windows while recents is shown, as they would cover it otherwise. */
@@ -60,7 +61,15 @@ public class FreeformWindowManager {
         if (index < 0 || index == windowOrder.size() - 1) return false;
         windowOrder.remove(index);
         windowOrder.add(window);
+        updateActiveWindow();
         return true;
+    }
+
+    private static void updateActiveWindow() {
+        final int top = windowOrder.size() - 1;
+        for (int i = 0; i <= top; i++) {
+            windowOrder.get(i).setActive(i == top);
+        }
     }
 
     /**
@@ -68,7 +77,7 @@ public class FreeformWindowManager {
      */
     public static synchronized void removeWindow(String freeformId, Boolean close) {
         FreeformWindow removedWindow = freeformWindows.remove(freeformId);
-        windowOrder.remove(removedWindow);
+        if (windowOrder.remove(removedWindow)) updateActiveWindow();
         if (close && removedWindow != null)
             removedWindow.close();
     }

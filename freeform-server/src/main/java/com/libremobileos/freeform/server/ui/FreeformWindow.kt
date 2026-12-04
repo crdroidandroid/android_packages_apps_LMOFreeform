@@ -81,6 +81,7 @@ class FreeformWindow(
     private var hasTopFocus = false
     private var isClosing = false
     private var isHiddenForRecents = false
+    private var isActive = true
     private var isViewRemoved = false
     // Set when the task went away on its own, so closing only has to animate the window out.
     private var isTaskRemoved = false
@@ -432,6 +433,7 @@ class FreeformWindow(
     @SuppressLint("ClickableViewAccessibility")
     private fun inflateChrome(): Boolean {
         val tmpFreeformLayout = resourceHolder.getLayout(FREEFORM_LAYOUT) ?: return false
+        tmpFreeformLayout.isActivated = isActive
         freeformLayout = tmpFreeformLayout
         freeformRootView = resourceHolder.getLayoutChildViewByTag<FrameLayout>(tmpFreeformLayout, "freeform_root") ?: return false
         veilView = resourceHolder.getLayoutChildViewByTag<FrameLayout>(tmpFreeformLayout, "veilView") ?: return false
@@ -522,6 +524,15 @@ class FreeformWindow(
             }
         }
         resizeFreeformDisplay()
+    }
+
+    /** Highlights the frame of the front window. */
+    fun setActive(active: Boolean) {
+        handler.post {
+            if (isActive == active) return@post
+            isActive = active
+            freeformLayout?.isActivated = active
+        }
     }
 
     fun setHiddenForRecents(hidden: Boolean) {
