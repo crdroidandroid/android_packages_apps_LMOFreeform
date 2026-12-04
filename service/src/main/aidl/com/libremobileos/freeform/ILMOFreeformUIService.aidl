@@ -5,6 +5,7 @@ import android.content.ComponentName;
 import android.view.InputEvent;
 import android.view.Surface;
 import android.os.IBinder;
+import com.libremobileos.freeform.ILMOFreeformCloseAnimator;
 import com.libremobileos.freeform.ILMOFreeformDisplayCallback;
 
 /** {@hide} */
@@ -23,4 +24,6 @@ interface ILMOFreeformUIService {
     void resizeFreeform(IBinder appToken, int width, int height, int densityDpi) = 3;
     void releaseFreeform(IBinder appToken) = 4;
     boolean ping() = 5;
+    // set by the launcher to animate closing windows into their icon
+    void setCloseAnimator(ILMOFreeformCloseAnimator animator) = 6;
 }
