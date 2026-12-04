@@ -26,4 +26,6 @@ interface ILMOFreeformUIService {
     boolean ping() = 5;
     // set by the launcher to animate closing windows into their icon
     void setCloseAnimator(ILMOFreeformCloseAnimator animator) = 6;
+    // set by the launcher while recents is shown, to keep freeform windows out of its way
+    void setRecentsVisible(boolean visible) = 7;
 }

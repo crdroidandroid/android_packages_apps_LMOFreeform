@@ -16,6 +16,7 @@ public class FreeformWindowManager {
     private static final HashMap<String, FreeformWindow> freeformWindows = new HashMap<>(1);
     // Bottom to top, as they are stacked on screen.
     private static final ArrayList<FreeformWindow> windowOrder = new ArrayList<>();
+    private static boolean hiddenForRecents;
     private static final String TAG = "FreeformWindowManager";
 
     public static synchronized void addWindow(
@@ -34,6 +35,19 @@ public class FreeformWindowManager {
         }
         freeformWindows.put(window.getFreeformId(), window);
         windowOrder.add(window);
+    }
+
+    /** Hides all windows while recents is shown, as they would cover it otherwise. */
+    public static synchronized void setHiddenForRecents(boolean hidden) {
+        if (hiddenForRecents == hidden) return;
+        hiddenForRecents = hidden;
+        for (FreeformWindow window : windowOrder) {
+            window.setHiddenForRecents(hidden);
+        }
+    }
+
+    public static synchronized boolean isHiddenForRecents() {
+        return hiddenForRecents;
     }
 
     /**

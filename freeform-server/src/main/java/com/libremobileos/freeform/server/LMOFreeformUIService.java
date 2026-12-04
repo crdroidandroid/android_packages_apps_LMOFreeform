@@ -129,6 +129,12 @@ public class LMOFreeformUIService extends ILMOFreeformUIService.Stub {
     }
 
     @Override
+    public void setRecentsVisible(boolean visible) {
+        systemContext.enforceCallingPermission(PERMISSION_START_FREEFORM, "setRecentsVisible");
+        FreeformWindowManager.setHiddenForRecents(visible);
+    }
+
+    @Override
     public boolean ping() {
         if (Binder.getCallingUid() != SYSTEM_UID) {
             throw new SecurityException("Caller must be system");
