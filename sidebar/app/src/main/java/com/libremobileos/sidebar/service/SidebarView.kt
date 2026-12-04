@@ -140,13 +140,9 @@ class SidebarView(
         isShowing = true
 
         composeView.translationX = sidebarPositionX * 1.0f * 200
-        composeView.setOnTouchListener { view, event ->
-            logger.d("composeView: $event")
-            if (event.action == MotionEvent.ACTION_UP) {
-                removeView()
-                true
-            }
-            false
+        composeView.setOnTouchListener { _, event ->
+            if (event.actionMasked == MotionEvent.ACTION_UP) removeView()
+            true
         }
 
         handler.post {
