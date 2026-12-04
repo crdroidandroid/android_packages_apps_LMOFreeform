@@ -18,6 +18,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.android.settingslib.spa.framework.compose.LocalNavController
 import com.android.settingslib.spa.framework.compose.NavControllerWrapper
@@ -64,6 +67,7 @@ fun SidebarCustomizationSettingsPage(
                 // Slider Settings Section
                 item {
                     Card(
+                        shape = MaterialTheme.shapes.extraLarge,
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(top = 16.dp, bottom = 16.dp)
@@ -130,29 +134,18 @@ fun SidebarCustomizationSettingsPage(
                                 text = stringResource(R.string.sidebar_position_label),
                                 modifier = Modifier.padding(bottom = 8.dp)
                             )
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceEvenly
-                            ) {
-                                FilterChip(
-                                    onClick = {
-                                        position = -1
-                                        sharedPrefs.edit().putInt("sideline_position_x", position).apply()
-                                        onSettingChanged()
-                                    },
-                                    label = { Text(stringResource(R.string.sidebar_left)) },
-                                    selected = position == -1
-                                )
-                                FilterChip(
-                                    onClick = {
-                                        position = 1
-                                        sharedPrefs.edit().putInt("sideline_position_x", position).apply()
-                                        onSettingChanged()
-                                    },
-                                    label = { Text(stringResource(R.string.sidebar_right)) },
-                                    selected = position == 1
-                                )
-                            }
+                            ConnectedChoiceRow(
+                                options = listOf(
+                                    stringResource(R.string.sidebar_left),
+                                    stringResource(R.string.sidebar_right)
+                                ),
+                                selectedIndex = if (position == -1) 0 else 1,
+                                onSelect = { index ->
+                                    position = if (index == 0) -1 else 1
+                                    sharedPrefs.edit().putInt("sideline_position_x", position).apply()
+                                    onSettingChanged()
+                                }
+                            )
                         }
                     }
                 }
@@ -160,6 +153,7 @@ fun SidebarCustomizationSettingsPage(
                 // Layout Settings Section
                 item {
                     Card(
+                        shape = MaterialTheme.shapes.extraLarge,
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(bottom = 16.dp)
@@ -181,28 +175,17 @@ fun SidebarCustomizationSettingsPage(
                                 modifier = Modifier.padding(bottom = 8.dp)
                             )
 
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceEvenly
-                            ) {
-                                for (i in 1..3) {
-                                    FilterChip(
-                                        onClick = {
-                                            columnCount = i
-                                            sharedPrefs.edit().putInt("sidebar_columns", columnCount).apply()
-                                            onSettingChanged()
-                                        },
-                                        label = {
-                                            Text(
-                                                pluralStringResource(
-                                                    R.plurals.sidebar_columns_value, i, i
-                                                )
-                                            )
-                                        },
-                                        selected = columnCount == i
-                                    )
+                            ConnectedChoiceRow(
+                                options = (1..3).map {
+                                    pluralStringResource(R.plurals.sidebar_columns_value, it, it)
+                                },
+                                selectedIndex = columnCount - 1,
+                                onSelect = { index ->
+                                    columnCount = index + 1
+                                    sharedPrefs.edit().putInt("sidebar_columns", columnCount).apply()
+                                    onSettingChanged()
                                 }
-                            }
+                            )
                             
                             Spacer(modifier = Modifier.height(16.dp))
                             
@@ -304,6 +287,7 @@ fun SidebarCustomizationSettingsPage(
                 // Visual Effects Section
                 item {
                     Card(
+                        shape = MaterialTheme.shapes.extraLarge,
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(bottom = 16.dp)
@@ -347,6 +331,7 @@ fun SidebarCustomizationSettingsPage(
                 // Miscellaneous Section
                 item {
                     Card(
+                        shape = MaterialTheme.shapes.extraLarge,
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(bottom = 16.dp)
@@ -484,6 +469,36 @@ fun SidebarCustomizationSettingsPage(
                         Text(stringResource(R.string.sidebar_reset_defaults))
                     }
                 }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun ConnectedChoiceRow(
+    options: List<String>,
+    selectedIndex: Int,
+    onSelect: (Int) -> Unit
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)
+    ) {
+        options.forEachIndexed { index, label ->
+            ToggleButton(
+                checked = selectedIndex == index,
+                onCheckedChange = { onSelect(index) },
+                shapes = when (index) {
+                    0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
+                    options.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
+                    else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
+                },
+                modifier = Modifier
+                    .weight(1f)
+                    .semantics { role = Role.RadioButton }
+            ) {
+                Text(text = label, maxLines = 1)
             }
         }
     }
