@@ -509,14 +509,20 @@ class FreeformWindow(
 
     @SuppressLint("ClickableViewAccessibility")
     override fun onTouch(view: View, event: MotionEvent): Boolean {
+        if (displayId == Display.INVALID_DISPLAY) return true
         val newEvent = MotionEvent.obtain(event)
-        val scaleMatrix = Matrix().apply {
-            setScale(freeformConfig.scale, freeformConfig.scale)
+        try {
+            // The content is scaled to the view on each axis on its own.
+            val scaleX = freeformConfig.freeformWidth.toFloat() / view.width.coerceAtLeast(1)
+            val scaleY = freeformConfig.freeformHeight.toFloat() / view.height.coerceAtLeast(1)
+            newEvent.transform(Matrix().apply { setScale(scaleX, scaleY) })
+            newEvent.setSource(InputDevice.SOURCE_TOUCHSCREEN)
+            LMOFreeformServiceHolder.touch(newEvent, displayId)
+        } catch (e: RuntimeException) {
+            Slog.w(TAG, "Could not forward touch to display $displayId", e)
+        } finally {
+            newEvent.recycle()
         }
-        newEvent.transform(scaleMatrix)
-        newEvent.setSource(InputDevice.SOURCE_TOUCHSCREEN)
-        LMOFreeformServiceHolder.touch(newEvent, displayId)
-        newEvent.recycle()
         if (event.actionMasked == MotionEvent.ACTION_UP) onUserInteraction()
         return true
     }
