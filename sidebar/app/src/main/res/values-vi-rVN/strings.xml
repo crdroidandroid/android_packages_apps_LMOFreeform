@@ -9,6 +9,7 @@
     <string name="sidebar_settings_description">Mở cài đặt thanh bên</string>
     <string name="sidebar_predicted_apps">Hiển thị đề xuất ứng dụng</string>
     <string name="sidebar_predicted_apps_summary">Hiển thị tối đa 6 ứng dụng được đề xuất bên dưới các ứng dụng được ghim</string>
+    <string name="sidebar_app_suggested_summary">Currently shown as a suggested app. Turn on to pin it at the top.</string>
     <string name="sidebar_auto_enable_selected_apps">Tự động bật thanh bên cho các ứng dụng đã chọn</string>
     <string name="sidebar_auto_enable_selected_apps_summary">Tự động hiển thị thanh bên khi các ứng dụng đã cấu hình được khởi chạy</string>
     <string name="sidebar_per_app_config">Định cấu hình ứng dụng</string>
