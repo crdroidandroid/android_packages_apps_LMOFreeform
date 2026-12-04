@@ -26,6 +26,7 @@ class MoveTouchListener(
             MotionEvent.ACTION_DOWN -> {
                 startX = event.rawX
                 startY = event.rawY
+                window.cancelPositionSprings()
             }
             MotionEvent.ACTION_MOVE -> {
                 window.windowManager.updateViewLayout(layout, window.windowParams.apply {

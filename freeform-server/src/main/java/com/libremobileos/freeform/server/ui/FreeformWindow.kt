@@ -15,6 +15,7 @@ import android.graphics.SurfaceTexture
 import android.os.Build
 import android.os.Handler
 import android.os.Process
+import android.util.FloatProperty
 import android.util.Slog
 import android.view.Display
 import android.view.DisplayInfo
@@ -30,6 +31,8 @@ import android.view.animation.PathInterpolator
 import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.TextView
+import com.android.internal.dynamicanimation.animation.SpringAnimation
+import com.android.internal.dynamicanimation.animation.SpringForce
 import com.android.server.LocalServices
 import com.android.server.ServiceThread
 import com.android.server.wm.LMOFreeformImeHelper
@@ -133,6 +136,9 @@ class FreeformWindow(
         workerThread.quitSafely()
     }
     
+    private val xSpring = positionSpring(true)
+    private val ySpring = positionSpring(false)
+
     private var appPackageName: String = ""
     private var appIcon: Drawable? = null
     private var isInitialized = false
@@ -180,6 +186,9 @@ class FreeformWindow(
         private const val RECENTS_FADE_DURATION_MS = 150L
         private val RECENTS_FADE_INTERPOLATOR = PathInterpolator(0.2f, 0f, 0f, 1f)
         private const val MINIMIZED_CORNER_RADIUS_DP = 12
+        // Material 3 Expressive default spatial spring.
+        private const val POSITION_SPRING_STIFFNESS = 380f
+        private const val POSITION_SPRING_DAMPING = 0.8f
         private const val SIDEBAR_PACKAGE = "com.libremobileos.sidebar"
         private const val ALL_APP_ACTIVITY = "com.libremobileos.sidebar.ui.all_app.AllAppActivity"
         private const val MINIMIZED_CONTAINER_WIDTH_DP = 88
@@ -612,6 +621,7 @@ class FreeformWindow(
         val view = freeformView ?: return
 
         dlog(TAG, "handleHangUp isHangUp=${freeformConfig.isHangUp}")
+        cancelPositionSprings()
         if (freeformConfig.isHangUp) {
             freeformConfig.apply {
                 inHangUpX = windowParams.x
@@ -681,11 +691,36 @@ class FreeformWindow(
                 height = min(rootView.height, maxHeight)
             }
         }
-        if (windowParams.x < -(defaultDisplayWidth / 2)) FreeformAnimation.moveInScreenAnimator(windowParams.x, -(defaultDisplayWidth / 2), 300, true, this)
-        else if (windowParams.x > (defaultDisplayWidth / 2)) FreeformAnimation.moveInScreenAnimator(windowParams.x, (defaultDisplayWidth / 2), 300, true, this)
-        if (windowParams.y < -(defaultDisplayHeight / 2)) FreeformAnimation.moveInScreenAnimator(windowParams.y, -(defaultDisplayHeight / 2), 300, false, this)
-        else if (windowParams.y > (defaultDisplayHeight / 2)) FreeformAnimation.moveInScreenAnimator(windowParams.y, (defaultDisplayHeight / 2), 300, false, this)
+        val x = windowParams.x.coerceIn(-(defaultDisplayWidth / 2), defaultDisplayWidth / 2)
+        val y = windowParams.y.coerceIn(-(defaultDisplayHeight / 2), defaultDisplayHeight / 2)
+        if (x != windowParams.x) xSpring.animateToFinalPosition(x.toFloat())
+        if (y != windowParams.y) ySpring.animateToFinalPosition(y.toFloat())
     }
+
+    /**
+     * Called in system handler
+     */
+    fun cancelPositionSprings() {
+        xSpring.cancel()
+        ySpring.cancel()
+    }
+
+    private fun positionSpring(moveX: Boolean) = SpringAnimation(this,
+        object : FloatProperty<FreeformWindow>(if (moveX) "x" else "y") {
+            override fun setValue(window: FreeformWindow, value: Float) {
+                val layout = freeformLayout ?: return
+                if (isClosing || isViewRemoved) return
+                if (moveX) windowParams.x = value.roundToInt() else windowParams.y = value.roundToInt()
+                runCatching { windowManager.updateViewLayout(layout, windowParams) }
+            }
+
+            override fun get(window: FreeformWindow): Float =
+                (if (moveX) windowParams.x else windowParams.y).toFloat()
+        }).apply {
+            setSpring(SpringForce()
+                .setStiffness(POSITION_SPRING_STIFFNESS)
+                .setDampingRatio(POSITION_SPRING_DAMPING))
+        }
 
     fun resizeFreeformDisplay() {
         workerHandler.post {
@@ -741,6 +776,7 @@ class FreeformWindow(
         handler.post {
             if (isClosing) return@post
             isClosing = true
+            cancelPositionSprings()
             val layout = freeformLayout
             if (layout == null || !layout.isAttachedToWindow) {
                 finishCloseRunnable.run()

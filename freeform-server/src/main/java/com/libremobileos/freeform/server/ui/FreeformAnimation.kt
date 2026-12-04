@@ -5,28 +5,6 @@ import android.animation.AnimatorSet
 import android.animation.ValueAnimator
 
 object FreeformAnimation {
-    fun moveInScreenAnimator(start: Int, end: Int, dur: Long, moveX: Boolean, window: FreeformWindow) {
-        val layout = window.freeformLayout ?: return
-        
-        AnimatorSet().apply {
-            play(
-                ValueAnimator.ofInt(start, end).apply {
-                    addUpdateListener {
-                        window.windowManager.updateViewLayout(
-                            layout,
-                            window.windowParams.apply {
-                                if (moveX) x = it.animatedValue as Int
-                                else y = it.animatedValue as Int
-                            }
-                        )
-                    }
-                }
-            )
-            duration = dur
-            start()
-        }
-    }
-
     fun toFullScreen(window: FreeformWindow, dur: Long, listener: Animator.AnimatorListener) {
         val layout = window.freeformLayout ?: return
         val rootView = window.freeformRootView ?: return
