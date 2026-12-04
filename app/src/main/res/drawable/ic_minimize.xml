@@ -3,7 +3,7 @@
     android:height="24dp"
     android:viewportWidth="960"
     android:viewportHeight="960"
-    android:tint="@color/color_text">
+    android:tint="@color/color_icon">
   <path
       android:fillColor="@android:color/white"
       android:pathData="M240,840L240,760L720,760L720,840L240,840Z"/>
