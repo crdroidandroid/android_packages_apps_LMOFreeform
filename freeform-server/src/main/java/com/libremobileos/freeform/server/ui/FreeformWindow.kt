@@ -87,7 +87,8 @@ class FreeformWindow(
     private val finishCloseRunnable = Runnable {
         removeViewNow()
         if (isTaskRemoved) destroy("onTaskRemoved", shouldRemoveTask = true)
-        else removeTask()
+        else if (isSidebarAllApps()) removeTask()
+        else moveTaskHome()
     }
     // Re-adding the window to raise it must not replay the enter and exit animations.
     private val clearWindowAnimationsRunnable = Runnable {
@@ -120,7 +121,9 @@ class FreeformWindow(
             }
         }
     }
-    private val destroyRunnable = Runnable { destroy("destroyRunnable", true) }
+    // Set once the task went back to the default display, which then must not remove it.
+    private var isTaskMovedHome = false
+    private val destroyRunnable = Runnable { destroy("destroyRunnable", !isTaskMovedHome) }
     // Blocking ATM/DM calls go here so the window thread keeps draining input.
     private val workerThread =
         ServiceThread("FreeformWindow", Process.THREAD_PRIORITY_DISPLAY, false /*allowIo*/)
@@ -767,7 +770,7 @@ class FreeformWindow(
     }
 
     /**
-     * Animates the whole window out before removing the task, so the app content does not
+     * Animates the whole window out before sending the task home, so the app content does not
      * disappear ahead of its frame. The launcher closes it into its app icon or the Dynamic Bar
      * island like any app going home, otherwise it scales and fades out in place.
      */
@@ -884,6 +887,34 @@ class FreeformWindow(
             fallBack()
         }
         return true
+    }
+
+    /**
+     * Sends the task behind home on the default display, so closing the window works like
+     * going home and keeps the app in recents instead of removing it.
+     */
+    private fun moveTaskHome() {
+        val taskId = freeformTaskStackListener?.taskId ?: -1
+        if (taskId == -1) {
+            removeTask()
+            return
+        }
+        workerHandler.post {
+            runCatching {
+                SystemServiceHolder.activityTaskManager.moveRootTaskToDisplayOnTopOrBottom(
+                    taskId, Display.DEFAULT_DISPLAY, false /* onTop */)
+            }.onSuccess {
+                handler.post {
+                    if (!isInitialized) return@post
+                    isTaskMovedHome = true
+                    handler.removeCallbacks(destroyRunnable)
+                    handler.postDelayed(destroyRunnable, WINDOW_DESTROY_WAIT_MS)
+                }
+            }.onFailure { exception ->
+                Slog.e(TAG, "moveTaskHome failed, removing task: ", exception)
+                removeTask()
+            }
+        }
     }
 
     private fun removeTask() {

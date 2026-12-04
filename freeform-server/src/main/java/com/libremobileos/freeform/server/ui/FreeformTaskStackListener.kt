@@ -143,7 +143,10 @@ class FreeformTaskStackListener(
     }
 
     override fun onBackPressedOnTaskRoot(taskInfo: ActivityManager.RunningTaskInfo?) {
-
+        if (taskInfo?.displayId == displayId) {
+            dlog(TAG, "onBackPressedOnTaskRoot ${taskInfo.taskId}")
+            window.close()
+        }
     }
 
     override fun onTaskDisplayChanged(taskId: Int, newDisplayId: Int) {
