@@ -24,6 +24,8 @@ import androidx.appcompat.content.res.AppCompatResources
 import com.android.internal.policy.SystemBarUtils
 import com.libremobileos.sidebar.R
 import com.libremobileos.sidebar.app.SidebarApplication
+import com.libremobileos.sidebar.ui.theme.SidebarMotion
+import com.libremobileos.sidebar.ui.theme.SidebarMotion.animateTo
 import com.libremobileos.sidebar.utils.Logger
 
 class SidebarService : Service(), SharedPreferences.OnSharedPreferenceChangeListener,
@@ -44,6 +46,7 @@ class SidebarService : Service(), SharedPreferences.OnSharedPreferenceChangeList
     private var screenHeight = 0
     private val layoutParams = LayoutParams()
     private val handler = Handler()
+    private val sidelineSpring by lazy { SidebarMotion.translationXSpring(sideLineView) }
     private val sideLineView by lazy {
         val gestureManager = MGestureManager(this@SidebarService, GestureListener(this@SidebarService))
         View(this).apply {
@@ -341,7 +344,6 @@ class SidebarService : Service(), SharedPreferences.OnSharedPreferenceChangeList
 
                 val hideOnGameSpace = sharedPrefs.getBoolean(SIDEBAR_HIDE_ON_GAMESPACE, false)
                 if (shouldShowService && isShowingSideline && !(isGameSpaceActive && hideOnGameSpace)) {
-                    sideLineView.animate().cancel()
                     animateShowSideline()
                 }
             }
@@ -481,12 +483,12 @@ class SidebarService : Service(), SharedPreferences.OnSharedPreferenceChangeList
 
     private fun animateHideSideline() {
         logger.d("animateHideSideline")
-        sideLineView.animate().translationX(sidelinePositionX * 1.0f * getSliderWidth()).setDuration(300).start()
+        sidelineSpring.animateTo(sidelinePositionX * 1.0f * getSliderWidth(), enter = false)
     }
 
     private fun animateShowSideline() {
         logger.d("animateShowSideline")
-        sideLineView.animate().translationX(0f).setDuration(300).start()
+        sidelineSpring.animateTo(0f, enter = true)
     }
 
     private fun setIntSp(name: String, value: Int) {

@@ -28,6 +28,8 @@ import androidx.savedstate.SavedStateRegistryOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 import com.libremobileos.sidebar.app.SidebarApplication
 import com.libremobileos.sidebar.bean.AppInfo
+import com.libremobileos.sidebar.ui.theme.SidebarMotion
+import com.libremobileos.sidebar.ui.theme.SidebarMotion.animateTo
 import com.libremobileos.sidebar.ui.theme.SidebarTheme
 import com.libremobileos.sidebar.utils.Logger
 import kotlin.math.roundToInt
@@ -151,7 +153,7 @@ class SidebarView(
             lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_RESUME)
             runCatching {
                 windowManager.addView(composeView, layoutParams)
-                composeView.animate().translationX(0f).setDuration(300).start()
+                SidebarMotion.translationXSpring(composeView).animateTo(0f, enter = true)
             }.onFailure {
                 logger.e("wm.addView failed, bail out", it)
                 removeView()
