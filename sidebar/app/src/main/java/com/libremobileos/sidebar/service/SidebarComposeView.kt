@@ -2,7 +2,9 @@ package com.libremobileos.sidebar.service
 
 import android.content.Context
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -10,19 +12,23 @@ import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ripple
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Widgets
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -31,6 +37,7 @@ import com.android.settingslib.spa.framework.compose.rememberDrawablePainter
 import com.libremobileos.sidebar.R
 import com.libremobileos.sidebar.app.SidebarApplication
 import com.libremobileos.sidebar.bean.AppInfo
+import com.libremobileos.sidebar.ui.theme.pressScale
 
 @Composable
 fun SidebarComposeView(
@@ -141,51 +148,76 @@ private fun SidebarItemView(
     launchApp: (AppInfo) -> Unit,
     closeSidebar: () -> Unit
 ) {
+    if (item is SidebarItem.Divider) {
+        Box(
+            modifier = Modifier.padding(horizontal = iconPadding.dp, vertical = 4.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            HorizontalDivider(
+                thickness = 2.dp,
+                color = MaterialTheme.colorScheme.outlineVariant,
+                modifier = Modifier
+                    .width((iconSize / 2).dp)
+                    .clip(CircleShape)
+            )
+        }
+        return
+    }
+    val interactionSource = remember { MutableInteractionSource() }
+    val onClick: () -> Unit = when (item) {
+        is SidebarItem.AllApps -> { { launchApp(item.appInfo) } }
+        is SidebarItem.App -> { { launchApp(item.appInfo) } }
+        else -> { {
+            viewModel.openSidebarSettings()
+            closeSidebar()
+        } }
+    }
     Box(
-        modifier = Modifier.padding(iconPadding.dp),
+        modifier = Modifier
+            .pressScale(interactionSource)
+            .clip(MaterialTheme.shapes.large)
+            .clickable(interactionSource = interactionSource, indication = ripple(), onClick = onClick)
+            .padding(iconPadding.dp),
         contentAlignment = Alignment.Center
     ) {
         when (item) {
-            is SidebarItem.AllApps -> {
-                Icon(
-                    imageVector = Icons.Outlined.Widgets,
-                    contentDescription = item.appInfo.label,
-                    tint = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier
-                        .size((iconSize - 4).dp)
-                        .clickable {
-                            launchApp(item.appInfo)
-                        }
-                )
-            }
-            is SidebarItem.App -> {
-                Image(
-                    painter = rememberDrawablePainter(item.appInfo.icon),
-                    contentDescription = item.appInfo.label,
-                    modifier = Modifier
-                        .size(iconSize.dp)
-                        .clickable {
-                            launchApp(item.appInfo)
-                        }
-                )
-            }
-            is SidebarItem.Divider -> {
-                HorizontalDivider(modifier = Modifier.width(iconSize.dp))
-            }
-            is SidebarItem.Settings -> {
-                Icon(
-                    imageVector = Icons.Outlined.Settings,
-                    contentDescription = stringResource(R.string.sidebar_settings_description),
-                    tint = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier
-                        .size((iconSize - 4).dp)
-                        .clickable {
-                            viewModel.openSidebarSettings()
-                            closeSidebar()
-                        }
-                )
-            }
+            is SidebarItem.AllApps -> SidebarShortcutIcon(
+                imageVector = Icons.Outlined.Widgets,
+                contentDescription = item.appInfo.label,
+                iconSize = iconSize
+            )
+            is SidebarItem.App -> Image(
+                painter = rememberDrawablePainter(item.appInfo.icon),
+                contentDescription = item.appInfo.label,
+                modifier = Modifier.size(iconSize.dp)
+            )
+            else -> SidebarShortcutIcon(
+                imageVector = Icons.Outlined.Settings,
+                contentDescription = stringResource(R.string.sidebar_settings_description),
+                iconSize = iconSize
+            )
         }
+    }
+}
+
+@Composable
+private fun SidebarShortcutIcon(
+    imageVector: ImageVector,
+    contentDescription: String,
+    iconSize: Int
+) {
+    Box(
+        modifier = Modifier
+            .size(iconSize.dp)
+            .background(MaterialTheme.colorScheme.secondaryContainer, CircleShape),
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(
+            imageVector = imageVector,
+            contentDescription = contentDescription,
+            tint = MaterialTheme.colorScheme.onSecondaryContainer,
+            modifier = Modifier.size((iconSize * 0.55f).dp)
+        )
     }
 }
 
