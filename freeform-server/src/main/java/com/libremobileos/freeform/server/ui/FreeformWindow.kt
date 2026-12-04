@@ -174,7 +174,7 @@ class FreeformWindow(
         // How long the launcher gets to take over the close animation, and to finish it.
         private const val HOME_CLOSE_START_TIMEOUT_MS = 300L
         private const val HOME_CLOSE_FINISH_TIMEOUT_MS = 2000L
-        private const val WINDOW_CORNER_RADIUS_DP = 16
+        private const val WINDOW_CORNER_RADIUS_DP = 20
         // Long enough for the enter animation of the window to finish.
         private const val ENTER_ANIM_DURATION_MS = 500L
         private const val RECENTS_FADE_DURATION_MS = 150L

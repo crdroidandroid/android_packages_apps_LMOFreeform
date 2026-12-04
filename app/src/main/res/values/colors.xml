@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="color_surface">@android:color/system_surface_container_light</color>
+    <color name="color_surface_high">@android:color/system_surface_container_high_light</color>
     <color name="color_text">@android:color/system_on_surface_light</color>
     <color name="color_icon">@android:color/system_on_surface_variant_light</color>
     <color name="color_minimized_background">@*android:color/system_surface_container_low_light</color>

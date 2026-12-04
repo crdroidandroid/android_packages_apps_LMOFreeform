@@ -1,4 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-
+    <style name="HeaderButton">
+        <item name="android:layout_width">@dimen/header_button_size</item>
+        <item name="android:layout_height">@dimen/header_button_size</item>
+        <item name="android:layout_marginEnd">2dp</item>
+        <item name="android:padding">5dp</item>
+        <item name="android:scaleType">fitCenter</item>
+        <item name="android:background">@drawable/header_button_bg</item>
+    </style>
 </resources>
