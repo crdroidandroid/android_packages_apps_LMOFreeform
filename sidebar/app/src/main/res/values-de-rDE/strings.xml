@@ -9,6 +9,7 @@
     <string name="sidebar_settings_description">Seitenleisten-Einstellungen öffnen</string>
     <string name="sidebar_predicted_apps">App-Vorschläge anzeigen</string>
     <string name="sidebar_predicted_apps_summary">Bis zu 6 vorgeschlagene Apps unter angepinnten Apps anzeigen</string>
+    <string name="sidebar_app_suggested_summary">Currently shown as a suggested app. Turn on to pin it at the top.</string>
     <string name="sidebar_auto_enable_selected_apps">Seitenleiste für ausgewählte Apps automatisch aktivieren</string>
     <string name="sidebar_auto_enable_selected_apps_summary">Seitenleiste automatisch anzeigen, wenn konfigurierte Apps gestartet werden</string>
     <string name="sidebar_per_app_config">Apps konfigurieren</string>
