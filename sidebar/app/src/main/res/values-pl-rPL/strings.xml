@@ -9,7 +9,7 @@
     <string name="sidebar_settings_description">Otwórz ustawienia paska bocznego</string>
     <string name="sidebar_predicted_apps">Pokazuj sugerowane aplikacje</string>
     <string name="sidebar_predicted_apps_summary">Pokazuj do 6 sugerowanych aplikacji poniżej przypiętych aplikacji</string>
-    <string name="sidebar_app_suggested_summary">Currently shown as a suggested app. Turn on to pin it at the top.</string>
+    <string name="sidebar_app_suggested_summary">Obecnie wyświetlana jako sugerowana aplikacja. Włącz tę opcję, aby przypiąć ją na górze ekranu.</string>
     <string name="sidebar_auto_enable_selected_apps">Automatycznie włączaj pasek boczny dla wybranych aplikacji</string>
     <string name="sidebar_auto_enable_selected_apps_summary">Automatycznie pokazuj pasek boczny po uruchomieniu skonfigurowanych aplikacji</string>
     <string name="sidebar_per_app_config">Skonfiguruj aplikacje</string>
