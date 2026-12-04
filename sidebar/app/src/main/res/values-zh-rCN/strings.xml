@@ -9,6 +9,7 @@
     <string name="sidebar_settings_description">打开侧边栏设置</string>
     <string name="sidebar_predicted_apps">显示应用建议</string>
     <string name="sidebar_predicted_apps_summary">在固定的应用下方显示至多6个建议应用</string>
+    <string name="sidebar_app_suggested_summary">Currently shown as a suggested app. Turn on to pin it at the top.</string>
     <string name="sidebar_auto_enable_selected_apps">对选择的应用自动启用侧边栏</string>
     <string name="sidebar_auto_enable_selected_apps_summary">配置的应用启动时自动显示侧边栏</string>
     <string name="sidebar_per_app_config">配置应用</string>

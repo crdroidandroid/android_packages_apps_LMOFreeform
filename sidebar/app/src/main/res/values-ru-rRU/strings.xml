@@ -9,6 +9,7 @@
     <string name="sidebar_settings_description">Открыть настройки боковой панели</string>
     <string name="sidebar_predicted_apps">Показывать предложения</string>
     <string name="sidebar_predicted_apps_summary">Показывать до 6 рекомендуемых приложений под закреплёнными приложениями</string>
+    <string name="sidebar_app_suggested_summary">Currently shown as a suggested app. Turn on to pin it at the top.</string>
     <string name="sidebar_auto_enable_selected_apps">Автовключение боковой панели для выбранных приложений</string>
     <string name="sidebar_auto_enable_selected_apps_summary">Автоматическое отображение боковой панели при запуске выбранного приложения</string>
     <string name="sidebar_per_app_config">Настройка приложений</string>

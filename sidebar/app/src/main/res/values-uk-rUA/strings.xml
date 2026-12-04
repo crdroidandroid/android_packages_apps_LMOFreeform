@@ -9,6 +9,7 @@
     <string name="sidebar_settings_description">Відкрити налаштування бічної панелі</string>
     <string name="sidebar_predicted_apps">Показувати рекомендовані програми</string>
     <string name="sidebar_predicted_apps_summary">Показати запропоновані нижче 6 додатків</string>
+    <string name="sidebar_app_suggested_summary">Currently shown as a suggested app. Turn on to pin it at the top.</string>
     <string name="sidebar_auto_enable_selected_apps">Автоматичне увімкнення бічної панелі для вибраних додатків</string>
     <string name="sidebar_auto_enable_selected_apps_summary">Автоматично показувати бічну панель під час запуску налаштованих додатків</string>
     <string name="sidebar_per_app_config">Налаштування додатків</string>

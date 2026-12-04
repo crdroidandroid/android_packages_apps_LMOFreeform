@@ -9,6 +9,7 @@
     <string name="sidebar_settings_description">Abrir configuración de la barra lateral</string>
     <string name="sidebar_predicted_apps">Mostrar sugerencias de aplicaciones</string>
     <string name="sidebar_predicted_apps_summary">Mostrar hasta 6 aplicaciones sugeridas debajo de las aplicaciones fijadas</string>
+    <string name="sidebar_app_suggested_summary">Currently shown as a suggested app. Turn on to pin it at the top.</string>
     <string name="sidebar_auto_enable_selected_apps">Habilitar automáticamente la barra lateral para las aplicaciones seleccionadas</string>
     <string name="sidebar_auto_enable_selected_apps_summary">Mostrar automáticamente la barra lateral cuando se inicien las aplicaciones configuradas</string>
     <string name="sidebar_per_app_config">Configurar aplicaciones</string>

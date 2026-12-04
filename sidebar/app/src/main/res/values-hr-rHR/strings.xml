@@ -9,6 +9,7 @@
     <string name="sidebar_settings_description">打開側邊欄設置</string>
     <string name="sidebar_predicted_apps">顯示應用建議</string>
     <string name="sidebar_predicted_apps_summary">在固定的應用下方顯示至多6個建議應用</string>
+    <string name="sidebar_app_suggested_summary">Currently shown as a suggested app. Turn on to pin it at the top.</string>
     <string name="sidebar_auto_enable_selected_apps">對選擇的應用程式自動啟用側邊欄</string>
     <string name="sidebar_auto_enable_selected_apps_summary">配置的應用程式啟動時自動顯示側邊欄</string>
     <string name="sidebar_per_app_config">配置應用</string>

@@ -9,6 +9,7 @@
     <string name="sidebar_settings_description">Buka pengaturan bilah sisi</string>
     <string name="sidebar_predicted_apps">Tampilkan saran aplikasi</string>
     <string name="sidebar_predicted_apps_summary">Tampilkan hingga 6 saran aplikasi di bawah aplikasi yang disematkan</string>
+    <string name="sidebar_app_suggested_summary">Currently shown as a suggested app. Turn on to pin it at the top.</string>
     <string name="sidebar_auto_enable_selected_apps">Aktifkan otomatis bilah sisi untuk aplikasi yang dipilih</string>
     <string name="sidebar_auto_enable_selected_apps_summary">Tampilkan bilah sisi secara otomatis saat aplikasi yang di konfigurasi diluncurkan</string>
     <string name="sidebar_per_app_config">Konfigurasi aplikasi</string>

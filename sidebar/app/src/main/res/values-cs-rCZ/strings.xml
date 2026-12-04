@@ -9,6 +9,7 @@
     <string name="sidebar_settings_description">Otevřít nastavení postranního panelu</string>
     <string name="sidebar_predicted_apps">Zobrazovat návrhy aplikací</string>
     <string name="sidebar_predicted_apps_summary">Zobrazit nejvýše 6 navrhovaných aplikací pod připnutými aplikacemi</string>
+    <string name="sidebar_app_suggested_summary">Currently shown as a suggested app. Turn on to pin it at the top.</string>
     <string name="sidebar_auto_enable_selected_apps">Automaticky povolit postranní panel pro vybrané aplikace</string>
     <string name="sidebar_auto_enable_selected_apps_summary">Automaticky zobrazit postranní panel, když jsou spuštěny konfigurované aplikace</string>
     <string name="sidebar_per_app_config">Konfigurace aplikací</string>
