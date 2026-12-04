@@ -25,6 +25,7 @@ import android.view.TextureView
 import android.view.View
 import android.view.ViewGroup
 import android.view.WindowManager
+import android.view.animation.PathInterpolator
 import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.TextView
@@ -72,6 +73,12 @@ class FreeformWindow(
     private var keepSurfaceTexture = false
     private var restoreBufferSize = false
     private var hasTopFocus = false
+    private var isClosing = false
+    private var isViewRemoved = false
+    private val finishCloseRunnable = Runnable {
+        removeViewNow()
+        removeTask()
+    }
     private val focusChangeListener = WindowManagerInternal.WindowFocusChangeListener {
         val id = displayId
         if (id == Display.INVALID_DISPLAY) return@WindowFocusChangeListener
@@ -146,6 +153,9 @@ class FreeformWindow(
         private const val FREEFORM_PACKAGE = "com.libremobileos.freeform"
         private const val FREEFORM_LAYOUT = "view_freeform"
         private const val WINDOW_DESTROY_WAIT_MS = 10000L
+        private const val CLOSE_ANIM_DURATION_MS = 200L
+        private const val CLOSE_ANIM_SCALE = 0.85f
+        private val CLOSE_ANIM_INTERPOLATOR = PathInterpolator(0.3f, 0f, 0.8f, 0.15f)
         private const val SIDEBAR_PACKAGE = "com.libremobileos.sidebar"
         private const val ALL_APP_ACTIVITY = "com.libremobileos.sidebar.ui.all_app.AllAppActivity"
         private const val MINIMIZED_CONTAINER_WIDTH_DP = 88
@@ -439,6 +449,7 @@ class FreeformWindow(
      * Called in system handler
      */
     private fun recreateChrome() {
+        if (isClosing) return
         val layout = freeformLayout ?: return
         val view = freeformView ?: return
         val texture = view.surfaceTexture ?: return
@@ -609,8 +620,38 @@ class FreeformWindow(
         workerHandler.post { action() }
     }
 
+    /**
+     * Animates the whole window out before removing the task, so the app content does not
+     * disappear ahead of its frame.
+     */
     fun close() {
         dlog(TAG, "close()")
+        handler.post {
+            if (isClosing) return@post
+            isClosing = true
+            val layout = freeformLayout
+            if (layout == null || !layout.isAttachedToWindow) {
+                finishCloseRunnable.run()
+                return@post
+            }
+            // In case the animation never ends, e.g. the view gets detached meanwhile.
+            handler.postDelayed(finishCloseRunnable, CLOSE_ANIM_DURATION_MS * 2)
+            layout.animate().cancel()
+            layout.animate()
+                .scaleX(CLOSE_ANIM_SCALE)
+                .scaleY(CLOSE_ANIM_SCALE)
+                .alpha(0f)
+                .setDuration(CLOSE_ANIM_DURATION_MS)
+                .setInterpolator(CLOSE_ANIM_INTERPOLATOR)
+                .withEndAction {
+                    handler.removeCallbacks(finishCloseRunnable)
+                    finishCloseRunnable.run()
+                }
+                .start()
+        }
+    }
+
+    private fun removeTask() {
         workerHandler.post {
             runCatching {
                 SystemServiceHolder.activityTaskManager.removeTask(freeformTaskStackListener!!.taskId)
@@ -626,21 +667,26 @@ class FreeformWindow(
     fun removeView(runDestroy: Boolean = true) {
         dlog(TAG, "removeView($runDestroy)")
         handler.removeCallbacks(destroyRunnable)
-        
-        freeformLayout?.let { layout ->
-            handler.post {
-                runCatching {
-                    windowManager.removeViewImmediate(layout)
-                    dlog(TAG, "removeView success")
-                }.onFailure { exception ->
-                    Slog.e(TAG, "removeView failed $exception")
-                }
-            }
-        }
-        
+        handler.post { removeViewNow() }
+
         // wait for onTaskRemoved(), but take it into our own hands in case its never triggered.
         if (runDestroy)
             handler.postDelayed(destroyRunnable, WINDOW_DESTROY_WAIT_MS)
+    }
+
+    /**
+     * Called in system handler
+     */
+    private fun removeViewNow() {
+        if (isViewRemoved) return
+        val layout = freeformLayout ?: return
+        runCatching {
+            windowManager.removeViewImmediate(layout)
+            isViewRemoved = true
+            dlog(TAG, "removeView success")
+        }.onFailure { exception ->
+            Slog.e(TAG, "removeView failed $exception")
+        }
     }
 
     @JvmOverloads
