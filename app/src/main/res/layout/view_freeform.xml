@@ -166,10 +166,11 @@
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toTopOf="parent">
 
-                <View
-                    android:layout_width="4dp"
-                    android:layout_height="4dp"
-                    android:background="@drawable/bar_corners_bg"
+                <ImageView
+                    android:layout_width="@dimen/resize_grip_size"
+                    android:layout_height="@dimen/resize_grip_size"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_resize_left"
                     android:tag="leftScale" />
             </LinearLayout>
 
@@ -180,6 +181,10 @@
                 android:gravity="center"
                 android:orientation="horizontal"
                 android:tag="arrowBack"
+                android:layout_marginTop="3dp"
+                android:layout_marginBottom="3dp"
+                android:background="@drawable/bar_button_bg"
+                android:contentDescription="@string/back"
                 app:layout_constraintBottom_toBottomOf="parent"
                 app:layout_constraintEnd_toStartOf="@+id/guideline3"
                 app:layout_constraintStart_toStartOf="@+id/guideline2"
@@ -188,7 +193,7 @@
                 <ImageView
                     android:layout_width="16dp"
                     android:layout_height="16dp"
-                    android:contentDescription="@string/back"
+                    android:importantForAccessibility="no"
                     android:src="@drawable/ic_arrow_back" />
             </LinearLayout>
 
@@ -203,10 +208,11 @@
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintTop_toTopOf="parent">
 
-                <View
-                    android:layout_width="4dp"
-                    android:layout_height="4dp"
-                    android:background="@drawable/bar_corners_bg"
+                <ImageView
+                    android:layout_width="@dimen/resize_grip_size"
+                    android:layout_height="@dimen/resize_grip_size"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_resize_right"
                     android:tag="rightScale" />
             </LinearLayout>
 

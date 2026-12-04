@@ -7,6 +7,8 @@
     <dimen name="app_chip_height">24dp</dimen>
     <dimen name="app_chip_radius">12dp</dimen>
     <dimen name="header_button_size">28dp</dimen>
+    <dimen name="bar_button_radius">11dp</dimen>
+    <dimen name="resize_grip_size">14dp</dimen>
 
     <dimen name="minimized_icon_size">64dp</dimen>
     <!-- paddingStart (4dp) + arrow (12dp) + icon (64dp) + padding (2*4dp) -->
