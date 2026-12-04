@@ -9,6 +9,7 @@
     <string name="sidebar_settings_description">Адкрыць налады бакавой панэлі</string>
     <string name="sidebar_predicted_apps">Паказваць прапановы праграм</string>
     <string name="sidebar_predicted_apps_summary">Паказваць да 6 прапанаваных праграм пад замацаванымі</string>
+    <string name="sidebar_app_suggested_summary">Currently shown as a suggested app. Turn on to pin it at the top.</string>
     <string name="sidebar_auto_enable_selected_apps">Аўтаматычна ўключаць бакавую панэль для выбраных праграм</string>
     <string name="sidebar_auto_enable_selected_apps_summary">Аўтаматычна паказваць бакавую панэль пры запуску наладжаных праграм</string>
     <string name="sidebar_per_app_config">Наладзіць праграмы</string>
