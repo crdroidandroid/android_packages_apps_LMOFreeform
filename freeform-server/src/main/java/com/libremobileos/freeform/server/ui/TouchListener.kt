@@ -95,7 +95,6 @@ class ScaleTouchListener(private val window: FreeformWindow, private val isRight
     override fun onTouch(v: View, event: MotionEvent): Boolean {
         val rootView = window.freeformRootView ?: return true
         val veilView = window.veilView ?: return true
-        val freeformView = window.freeformView ?: return true
         
         when (event.action) {
             MotionEvent.ACTION_DOWN -> {
@@ -119,7 +118,7 @@ class ScaleTouchListener(private val window: FreeformWindow, private val isRight
                 startY = event.rawY
             }
             MotionEvent.ACTION_UP -> {
-                if (freeformView.surfaceTexture != null) {
+                if (window.displayId != Display.INVALID_DISPLAY) {
                     window.freeformConfig.width = rootView.layoutParams.width
                     window.freeformConfig.height = rootView.layoutParams.height
                     window.postOnHandler {

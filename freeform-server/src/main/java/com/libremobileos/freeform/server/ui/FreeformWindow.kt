@@ -11,7 +11,7 @@ import android.graphics.drawable.Drawable
 import android.hardware.display.DisplayManager
 import android.graphics.PixelFormat
 import android.graphics.Rect
-import android.graphics.SurfaceTexture
+import android.graphics.BLASTBufferQueue
 import android.os.Build
 import android.os.Handler
 import android.os.Process
@@ -23,7 +23,9 @@ import android.graphics.Matrix
 import android.view.InputDevice
 import android.view.MotionEvent
 import android.view.Surface
-import android.view.TextureView
+import android.view.SurfaceControl
+import android.view.SurfaceHolder
+import android.view.SurfaceView
 import android.view.View
 import android.view.ViewGroup
 import android.view.WindowManager
@@ -53,7 +55,7 @@ class FreeformWindow(
     val context: Context,
     private val appConfig: AppConfig,
     val freeformConfig: FreeformConfig
-): TextureView.SurfaceTextureListener, ILMOFreeformDisplayCallback.Stub(), View.OnTouchListener,
+): SurfaceHolder.Callback, ILMOFreeformDisplayCallback.Stub(), View.OnTouchListener,
     WindowManagerInternal.DisplaySecureContentListener {
 
     var freeformTaskStackListener: FreeformTaskStackListener? = null
@@ -63,7 +65,7 @@ class FreeformWindow(
     private var resourceHolder = RemoteResourceHolder(context, FREEFORM_PACKAGE)
     var freeformLayout: ViewGroup? = null
     var freeformRootView: ViewGroup? = null
-    var freeformView: TextureView? = null
+    var freeformView: SurfaceView? = null
     private var topBarView: View? = null
     private var bottomBarView: View? = null
     private var minimizedIconContainer: View? = null
@@ -76,8 +78,16 @@ class FreeformWindow(
     var defaultDisplayRotation = context.display.rotation
     private val defaultDisplayInfo = DisplayInfo()
     private val lastConfig = Configuration(context.resources.configuration)
-    private var keepSurfaceTexture = false
-    private var restoreBufferSize = false
+    // The freeform display draws here for the whole life of the window, and the layer is
+    // attached under freeformView while that has a surface, so re-adding or hiding the window
+    // never touches the display.
+    private var contentSurfaceControl: SurfaceControl? = null
+    private var contentBufferQueue: BLASTBufferQueue? = null
+    private var contentSurface: Surface? = null
+    private var contentAttached = false
+    private var contentBufferWidth = 0
+    private var contentBufferHeight = 0
+    private var isDisplayRequested = false
     private var hasTopFocus = false
     private var isClosing = false
     private var isHiddenForRecents = false
@@ -136,7 +146,10 @@ class FreeformWindow(
         }.onFailure { exception ->
             Slog.e(TAG, "releaseFreeform failed", exception)
         }
-        handler.post { removeView(false) }
+        handler.post {
+            removeView(false)
+            releaseContentSurface()
+        }
         workerThread.quitSafely()
     }
     
@@ -235,29 +248,117 @@ class FreeformWindow(
         //NOT USED
     }
 
-    override fun onSurfaceTextureAvailable(surfaceTexture: SurfaceTexture, width: Int, height: Int) {
-        dlog(TAG, "onSurfaceTextureAvailable width:$width height:$height")
-        if (displayId < 0) {
-            LMOFreeformServiceHolder.createDisplay(freeformConfig, appConfig, Surface(surfaceTexture), this)
-        }
-        surfaceTexture.setDefaultBufferSize(freeformConfig.freeformWidth, freeformConfig.freeformHeight)
+    override fun surfaceCreated(holder: SurfaceHolder) {
+        dlog(TAG, "surfaceCreated")
+        attachContent()
     }
 
-    override fun onSurfaceTextureSizeChanged(surfaceTexture: SurfaceTexture, width: Int, height: Int) {
-        surfaceTexture.setDefaultBufferSize(freeformConfig.freeformWidth, freeformConfig.freeformHeight)
+    override fun surfaceChanged(holder: SurfaceHolder, format: Int, width: Int, height: Int) {
+        val t = SurfaceControl.Transaction()
+        setContentScale(t, width, height)
+        t.apply()
     }
 
-    override fun onSurfaceTextureDestroyed(surfaceTexture: SurfaceTexture): Boolean {
-        // Keep the texture backing the freeform display while the chrome is swapped.
-        return !keepSurfaceTexture
+    override fun surfaceDestroyed(holder: SurfaceHolder) {
+        dlog(TAG, "surfaceDestroyed")
+        detachContent()
     }
 
-    override fun onSurfaceTextureUpdated(surfaceTexture: SurfaceTexture) {
-        // A re-attached texture gets reset to the view size; put the display size back.
-        if (restoreBufferSize) {
-            restoreBufferSize = false
-            surfaceTexture.setDefaultBufferSize(freeformConfig.freeformWidth, freeformConfig.freeformHeight)
-        }
+    /**
+     * Called in system handler
+     */
+    private fun createContentSurface(): Boolean {
+        val sc = SurfaceControl.Builder()
+            .setName("LMOFreeform content ${getFreeformId()}")
+            .setBLASTLayer()
+            .setHidden(false)
+            .setCallsite("FreeformWindow.createContentSurface")
+            .build()
+        val bufferQueue = BLASTBufferQueue("LMOFreeform ${getFreeformId()}",
+            false /* updateDestinationFrame */)
+        contentSurfaceControl = sc
+        contentBufferQueue = bufferQueue
+        updateContentBufferSize(freeformConfig.freeformWidth, freeformConfig.freeformHeight)
+        contentSurface = bufferQueue.createSurface()
+        return contentSurface?.isValid == true
+    }
+
+    /**
+     * Called in system handler
+     */
+    private fun attachContent() {
+        val view = freeformView ?: return
+        val sc = contentSurfaceControl ?: return
+        val parent = view.surfaceControl ?: return
+        if (!parent.isValid) return
+        val t = SurfaceControl.Transaction()
+            .reparent(sc, parent)
+            .setLayer(sc, 1)
+            .setAlpha(sc, freeformLayout?.alpha ?: 1f)
+        setContentScale(t, view.width, view.height)
+        t.apply()
+        contentAttached = true
+    }
+
+    /**
+     * Called in system handler
+     */
+    private fun updateContentBufferSize(width: Int, height: Int) {
+        val sc = contentSurfaceControl ?: return
+        val bufferQueue = contentBufferQueue ?: return
+        contentBufferWidth = width
+        contentBufferHeight = height
+        bufferQueue.update(sc, width, height, PixelFormat.RGBA_8888)
+        val view = freeformView ?: return
+        if (!contentAttached) return
+        val t = SurfaceControl.Transaction()
+        setContentScale(t, view.width, view.height)
+        t.apply()
+    }
+
+    /**
+     * The display hands over its buffers in freeze scaling mode, which makes SurfaceFlinger
+     * ignore the destination frame, so scale the display size down to the view here.
+     */
+    private fun setContentScale(t: SurfaceControl.Transaction, viewWidth: Int, viewHeight: Int) {
+        val sc = contentSurfaceControl ?: return
+        if (viewWidth <= 0 || viewHeight <= 0) return
+        if (contentBufferWidth <= 0 || contentBufferHeight <= 0) return
+        t.setMatrix(sc, viewWidth.toFloat() / contentBufferWidth, 0f, 0f,
+            viewHeight.toFloat() / contentBufferHeight)
+    }
+
+    /**
+     * Called in system handler
+     */
+    private fun detachContent() {
+        val sc = contentSurfaceControl ?: return
+        if (!contentAttached) return
+        contentAttached = false
+        SurfaceControl.Transaction().reparent(sc, null).apply()
+    }
+
+    /**
+     * SurfaceView does not apply the alpha of its parents to its surface.
+     * Called in system handler
+     */
+    private fun setContentAlpha(alpha: Float) {
+        val sc = contentSurfaceControl ?: return
+        if (!sc.isValid) return
+        SurfaceControl.Transaction().setAlpha(sc, alpha).apply()
+    }
+
+    /**
+     * Called in system handler
+     */
+    private fun releaseContentSurface() {
+        contentAttached = false
+        contentSurface?.release()
+        contentSurface = null
+        contentBufferQueue?.destroy()
+        contentBufferQueue = null
+        contentSurfaceControl?.let { SurfaceControl.Transaction().remove(it).apply() }
+        contentSurfaceControl = null
     }
 
     override fun onDisplayAdd(displayId: Int) {
@@ -386,9 +487,15 @@ class FreeformWindow(
     @SuppressLint("WrongConstant")
     private fun addFreeformView(): Boolean {
         dlog(TAG, "addFreeformView")
-        freeformView = FreeformTextureView(context).apply {
+        freeformView = SurfaceView(context).apply {
             setOnTouchListener(this@FreeformWindow)
-            surfaceTextureListener = this@FreeformWindow
+            holder.addCallback(this@FreeformWindow)
+            // Opaque would show a black layer under the content while it fades.
+            holder.setFormat(PixelFormat.TRANSLUCENT)
+        }
+        if (!createContentSurface()) {
+            Slog.e(TAG, "createContentSurface failed")
+            return false
         }
         if (!inflateChrome()) return false
         windowParams.apply {
@@ -411,6 +518,8 @@ class FreeformWindow(
         
         runCatching {
             windowManager.addView(freeformLayout, windowParams)
+            isDisplayRequested = true
+            LMOFreeformServiceHolder.createDisplay(freeformConfig, appConfig, contentSurface, this)
             FreeformWindowManager.moveToTop(this)
             if (FreeformWindowManager.isHiddenForRecents()) updateHiddenForRecents(true, false)
             handler.postDelayed(clearWindowAnimationsRunnable, ENTER_ANIM_DURATION_MS)
@@ -494,21 +603,15 @@ class FreeformWindow(
         if (isClosing) return
         val layout = freeformLayout ?: return
         val view = freeformView ?: return
-        val texture = view.surfaceTexture ?: return
         dlog(TAG, "recreateChrome")
-        keepSurfaceTexture = true
         runCatching { windowManager.removeViewImmediate(layout) }
             .onFailure { Slog.e(TAG, "removeViewImmediate failed: $it") }
-        keepSurfaceTexture = false
         (view.parent as? ViewGroup)?.removeView(view)
         resourceHolder = RemoteResourceHolder(context, FREEFORM_PACKAGE)
         if (!inflateChrome()) {
-            texture.release()
             destroy("recreateChrome failed", shouldRemoveTask = true)
             return
         }
-        view.setSurfaceTexture(texture)
-        restoreBufferSize = true
         runCatching {
             windowManager.addView(freeformLayout, windowParams)
         }.onFailure {
@@ -523,7 +626,6 @@ class FreeformWindow(
                 visibility = View.INVISIBLE
             }
         }
-        resizeFreeformDisplay()
     }
 
     /** Highlights the frame of the front window. */
@@ -560,38 +662,31 @@ class FreeformWindow(
             .alpha(if (hidden) 0f else 1f)
             .setDuration(if (animate) RECENTS_FADE_DURATION_MS else 0)
             .setInterpolator(RECENTS_FADE_INTERPOLATOR)
+            .setUpdateListener { setContentAlpha(layout.alpha) }
             .withEndAction { if (isHiddenForRecents) layout.visibility = View.INVISIBLE }
             .start()
     }
 
     /**
      * Raises the window above the other freeform windows once the user interacted with it.
-     * Window manager can only restack overlays by adding them again, so keep the surface texture
-     * of the freeform display across that.
+     * Window manager can only restack overlays by adding them again.
      * Called in system handler
      */
     fun onUserInteraction() {
         if (isClosing || isViewRemoved) return
         if (!FreeformWindowManager.moveToTop(this)) return
         val layout = freeformLayout ?: return
-        val view = freeformView ?: return
-        val texture = view.surfaceTexture ?: return
         dlog(TAG, "bring ${getFreeformId()} to front")
         handler.removeCallbacks(clearWindowAnimationsRunnable)
         clearWindowAnimationsRunnable.run()
-        keepSurfaceTexture = true
         val removed = runCatching { windowManager.removeViewImmediate(layout) }
             .onFailure { Slog.e(TAG, "removeViewImmediate failed: $it") }
             .isSuccess
-        keepSurfaceTexture = false
         if (!removed) return
-        view.setSurfaceTexture(texture)
-        restoreBufferSize = true
         runCatching {
             windowManager.addView(layout, windowParams)
         }.onFailure {
             Slog.e(TAG, "addView failed: $it")
-            texture.release()
             isViewRemoved = true
             destroy("onUserInteraction:addView failed", shouldRemoveTask = true)
         }
@@ -744,10 +839,9 @@ class FreeformWindow(
                 freeformConfig.freeformHeight,
                 freeformConfig.densityDpi
             )
-            freeformView?.surfaceTexture?.setDefaultBufferSize(
-                freeformConfig.freeformWidth,
-                freeformConfig.freeformHeight
-            )
+            val width = freeformConfig.freeformWidth
+            val height = freeformConfig.freeformHeight
+            handler.post { updateContentBufferSize(width, height) }
         }
     }
 
@@ -813,6 +907,7 @@ class FreeformWindow(
             .alpha(0f)
             .setDuration(CLOSE_ANIM_DURATION_MS)
             .setInterpolator(CLOSE_ANIM_INTERPOLATOR)
+            .setUpdateListener { setContentAlpha(layout.alpha) }
             .withEndAction {
                 handler.removeCallbacks(finishCloseRunnable)
                 finishCloseRunnable.run()
@@ -977,6 +1072,8 @@ class FreeformWindow(
         if (!isInitialized) {
             Slog.w(TAG, "destroy called on uninitialized window")
             workerThread.quitSafely()
+            // Once requested, the display owns the content until releaseDisplayRunnable.
+            if (!isDisplayRequested) handler.post { releaseContentSurface() }
             return
         }
         
