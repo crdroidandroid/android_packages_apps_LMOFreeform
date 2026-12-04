@@ -78,9 +78,12 @@ class FreeformWindow(
     private var hasTopFocus = false
     private var isClosing = false
     private var isViewRemoved = false
+    // Set when the task went away on its own, so closing only has to animate the window out.
+    private var isTaskRemoved = false
     private val finishCloseRunnable = Runnable {
         removeViewNow()
-        removeTask()
+        if (isTaskRemoved) destroy("onTaskRemoved", shouldRemoveTask = true)
+        else removeTask()
     }
     // Re-adding the window to raise it must not replay the enter and exit animations.
     private val clearWindowAnimationsRunnable = Runnable {
@@ -529,6 +532,21 @@ class FreeformWindow(
             texture.release()
             isViewRemoved = true
             destroy("onUserInteraction:addView failed", shouldRemoveTask = true)
+        }
+    }
+
+    /**
+     * The task went away without closing the window, e.g. the app finished or it was removed
+     * from recents. Animate the window out like a closing one instead of dropping it.
+     */
+    fun onTaskRemoved() {
+        handler.post {
+            if (isClosing) {
+                destroy("onTaskRemoved", shouldRemoveTask = true)
+                return@post
+            }
+            isTaskRemoved = true
+            close()
         }
     }
 
