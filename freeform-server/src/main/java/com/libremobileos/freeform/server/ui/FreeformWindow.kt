@@ -1,5 +1,8 @@
 package com.libremobileos.freeform.server.ui
 
+import android.animation.Animator
+import android.animation.AnimatorListenerAdapter
+import android.animation.ValueAnimator
 import android.annotation.SuppressLint
 import android.content.BroadcastReceiver
 import android.content.Context
@@ -197,7 +200,7 @@ class FreeformWindow(
         private const val CLOSE_ANIM_DURATION_MS = 200L
         private const val CLOSE_ANIM_SCALE = 0.85f
         private val CLOSE_ANIM_INTERPOLATOR = PathInterpolator(0.3f, 0f, 0.8f, 0.15f)
-        // How long the launcher gets to take over the close animation, and to finish it.
+        // How long the launcher gets to take over the close animation, and how long closing may take.
         private const val HOME_CLOSE_START_TIMEOUT_MS = 300L
         private const val HOME_CLOSE_FINISH_TIMEOUT_MS = 2000L
         private const val WINDOW_CORNER_RADIUS_DP = 20
@@ -926,11 +929,12 @@ class FreeformWindow(
                 finishCloseRunnable.run()
                 return@post
             }
-            if (!startHomeCloseAnimation(layout)) playCloseAnimation(layout)
+            if (!startLeashCloseAnimation(layout)) playCloseAnimation(layout)
         }
     }
 
     /**
+     * Animates the views in place, for when the window cannot be put under a leash.
      * Called in system handler
      */
     private fun playCloseAnimation(layout: View) {
@@ -952,52 +956,82 @@ class FreeformWindow(
     }
 
     /**
-     * Hands the window to the launcher to close it like an app going home.
+     * Puts the window under a leash and lets the launcher close it like an app going home, or
+     * scales and fades the leash itself. Animating the leash moves the frame and the app content
+     * together, while animating the views lets the content surface lag behind its frame.
      * Called in system handler
      */
-    private fun startHomeCloseAnimation(layout: View): Boolean {
-        val animator = FreeformCloseAnimation.animator ?: return false
+    private fun startLeashCloseAnimation(layout: View): Boolean {
         val windowToken = layout.windowToken ?: return false
-        var leashAnimator: LMOFreeformWindowAnimator? = null
+        lateinit var leashAnimator: LMOFreeformWindowAnimator
+        var localAnimator: ValueAnimator? = null
         var done = false
 
         // Remove the window while the leash still hides it, then hand the leash back.
-        fun finishHomeClose() {
+        fun finishClose() {
             if (done) return
             done = true
+            localAnimator?.cancel()
             finishCloseRunnable.run()
-            leashAnimator?.finish()
+            leashAnimator.finish(true /* hideWindow */)
         }
-
-        // The launcher could not animate the window, so animate it here instead.
-        fun fallBack() {
-            if (done) return
-            done = true
-            leashAnimator?.finish()
-            playCloseAnimation(layout)
-        }
-
-        // Removing the window must not play an exit animation, which would take over the leash
-        // and bring the window back after the launcher animated it away.
-        windowParams.windowAnimations = 0
-        runCatching { windowManager.updateViewLayout(layout, windowParams) }
-            .onFailure { Slog.w(TAG, "updateViewLayout failed: $it") }
-
-        val startTimeout = Runnable { fallBack() }
-        val finishTimeout = Runnable { finishHomeClose() }
-        val windowAnimator = LMOFreeformWindowAnimator.start(windowToken) {
-            handler.post {
-                handler.removeCallbacks(startTimeout)
-                handler.removeCallbacks(finishTimeout)
-                finishHomeClose()
-            }
-        } ?: return false
-        leashAnimator = windowAnimator
+        val finishTimeout = Runnable { finishClose() }
 
         val location = IntArray(2)
         layout.getLocationOnScreen(location)
         val bounds = Rect(location[0], location[1],
             location[0] + layout.width, location[1] + layout.height)
+
+        fun animateLocally() {
+            if (done || localAnimator != null) return
+            handler.removeCallbacks(finishTimeout)
+            handler.postDelayed(finishTimeout, HOME_CLOSE_FINISH_TIMEOUT_MS)
+            val leash = leashAnimator.leash
+            val centerX = bounds.exactCenterX()
+            val centerY = bounds.exactCenterY()
+            val t = SurfaceControl.Transaction()
+            localAnimator = ValueAnimator.ofFloat(0f, 1f).apply {
+                duration = CLOSE_ANIM_DURATION_MS
+                interpolator = CLOSE_ANIM_INTERPOLATOR
+                addUpdateListener {
+                    if (done || !leash.isValid) return@addUpdateListener
+                    val progress = it.animatedValue as Float
+                    val scale = 1f + (CLOSE_ANIM_SCALE - 1f) * progress
+                    t.setMatrix(leash, scale, 0f, 0f, scale)
+                        .setPosition(leash, centerX * (1f - scale), centerY * (1f - scale))
+                        .setAlpha(leash, 1f - progress)
+                        .apply()
+                }
+                addListener(object : AnimatorListenerAdapter() {
+                    override fun onAnimationEnd(animation: Animator) {
+                        handler.removeCallbacks(finishTimeout)
+                        finishClose()
+                    }
+                })
+                start()
+            }
+        }
+        val startTimeout = Runnable { animateLocally() }
+
+        // Removing the window must not play an exit animation, which would take over the leash
+        // and bring the window back after it was animated away.
+        windowParams.windowAnimations = 0
+        runCatching { windowManager.updateViewLayout(layout, windowParams) }
+            .onFailure { Slog.w(TAG, "updateViewLayout failed: $it") }
+
+        leashAnimator = LMOFreeformWindowAnimator.start(windowToken) {
+            handler.post {
+                handler.removeCallbacks(startTimeout)
+                handler.removeCallbacks(finishTimeout)
+                finishClose()
+            }
+        } ?: return false
+
+        val animator = FreeformCloseAnimation.animator
+        if (animator == null) {
+            animateLocally()
+            return true
+        }
         val cornerRadius = (if (freeformConfig.isHangUp) MINIMIZED_CORNER_RADIUS_DP
             else WINDOW_CORNER_RADIUS_DP).dpToPx(context)
         val callback = object : ILMOFreeformCloseCallback.Stub() {
@@ -1007,7 +1041,7 @@ class FreeformWindow(
                     if (started) {
                         handler.postDelayed(finishTimeout, HOME_CLOSE_FINISH_TIMEOUT_MS)
                     } else {
-                        fallBack()
+                        animateLocally()
                     }
                 }
             }
@@ -1015,18 +1049,18 @@ class FreeformWindow(
             override fun onAnimationFinished() {
                 handler.post {
                     handler.removeCallbacks(finishTimeout)
-                    finishHomeClose()
+                    finishClose()
                 }
             }
         }
         handler.postDelayed(startTimeout, HOME_CLOSE_START_TIMEOUT_MS)
         runCatching {
             animator.animateClose(appConfig.packageName, appConfig.userId,
-                windowAnimator.leash, bounds, cornerRadius, callback)
+                leashAnimator.leash, bounds, cornerRadius, callback)
         }.onFailure {
             Slog.w(TAG, "animateClose failed: $it")
             handler.removeCallbacks(startTimeout)
-            fallBack()
+            animateLocally()
         }
         return true
     }
