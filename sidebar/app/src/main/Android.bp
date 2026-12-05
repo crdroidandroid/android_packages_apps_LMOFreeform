@@ -31,8 +31,15 @@ android_app {
         "androidx.core_core-ktx",
         "androidx.room_room-ktx",
         "com.google.android.material_material",
+        "lottie",
     ],
     plugins: ["androidx.room_room-compiler-plugin"],
+    optimize: {
+        enabled: true,
+        optimize: true,
+        shrink: true,
+        shrink_resources: true,
+    },
     required: ["privapp_allowlist_com.libremobileos.sidebar"],
 }
 
