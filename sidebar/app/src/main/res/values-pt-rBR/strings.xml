@@ -51,4 +51,6 @@
     <string name="sidebar_swipe_to_open_summary">Abra o painel lateral quando o controle deslizante for deslizado horizontalmente</string>
     <string name="sidebar_hide_on_gamespace_title">Ocultar quando o GameSpace estiver ativo</string>
     <string name="sidebar_hide_on_gamespace_summary">Ocultar automaticamente o controle deslizante da barra lateral quando um jogo estiver em execução com o GameSpace</string>
+    <string name="all_app_search">Search apps</string>
+    <string name="all_app_search_clear">Clear search</string>
 </resources>
