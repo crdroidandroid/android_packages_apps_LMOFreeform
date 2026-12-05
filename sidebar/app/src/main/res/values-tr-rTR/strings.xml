@@ -51,4 +51,6 @@
     <string name="sidebar_swipe_to_open_summary">Kaydırıcı yatay olarak sürüklendiğinde kenar çekmecesini aç</string>
     <string name="sidebar_hide_on_gamespace_title">Oyun alanı etkinken gizle</string>
     <string name="sidebar_hide_on_gamespace_summary">Bir oyun, oyun alanıyla çalışırken kenar çubuğu kaydırıcısını otomatik olarak gizle</string>
+    <string name="all_app_search">Search apps</string>
+    <string name="all_app_search_clear">Clear search</string>
 </resources>
