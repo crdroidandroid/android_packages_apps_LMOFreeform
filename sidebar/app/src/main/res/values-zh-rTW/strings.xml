@@ -50,4 +50,6 @@
     <string name="sidebar_swipe_to_open_summary">水平滑動滑塊時開啟側邊欄選單</string>
     <string name="sidebar_hide_on_gamespace_title">遊戲空間啟動時隱藏</string>
     <string name="sidebar_hide_on_gamespace_summary">當使用「遊戲空間」執行遊戲時，自動隱藏側邊欄滑塊</string>
+    <string name="all_app_search">Search apps</string>
+    <string name="all_app_search_clear">Clear search</string>
 </resources>
