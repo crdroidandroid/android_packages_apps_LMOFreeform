@@ -50,4 +50,6 @@
     <string name="sidebar_swipe_to_open_summary">Mở danh sách khi vuốt ngang thanh bên</string>
     <string name="sidebar_hide_on_gamespace_title">Ẩn khi không gian trò chơi đang hoạt động</string>
     <string name="sidebar_hide_on_gamespace_summary">Tự động ẩn thanh trượt ở cạnh khi trò chơi đang chạy với không gian trò chơi</string>
+    <string name="all_app_search">Search apps</string>
+    <string name="all_app_search_clear">Clear search</string>
 </resources>
