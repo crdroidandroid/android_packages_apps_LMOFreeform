@@ -88,6 +88,9 @@ class FreeformWindow(
     private var contentBufferWidth = 0
     private var contentBufferHeight = 0
     private var isDisplayRequested = false
+    // The veil covers the content until the app draws its first frame.
+    private var isAwaitingFirstFrame = false
+    private val revealContentRunnable = Runnable { revealContent() }
     private var hasTopFocus = false
     private var isClosing = false
     private var isHiddenForRecents = false
@@ -201,6 +204,8 @@ class FreeformWindow(
         // Long enough for the enter animation of the window to finish.
         private const val ENTER_ANIM_DURATION_MS = 500L
         private const val RECENTS_FADE_DURATION_MS = 150L
+        private const val FIRST_FRAME_TIMEOUT_MS = 2000L
+        private const val VEIL_FADE_DURATION_MS = 200L
         private val RECENTS_FADE_INTERPOLATOR = PathInterpolator(0.2f, 0f, 0f, 1f)
         private const val MINIMIZED_CORNER_RADIUS_DP = 12
         // Material 3 Expressive default spatial spring.
@@ -279,6 +284,10 @@ class FreeformWindow(
         contentSurfaceControl = sc
         contentBufferQueue = bufferQueue
         updateContentBufferSize(freeformConfig.freeformWidth, freeformConfig.freeformHeight)
+        isAwaitingFirstFrame = bufferQueue.syncNextTransaction { t ->
+            t.apply()
+            handler.post(revealContentRunnable)
+        }
         contentSurface = bufferQueue.createSurface()
         return contentSurface?.isValid == true
     }
@@ -353,12 +362,37 @@ class FreeformWindow(
      */
     private fun releaseContentSurface() {
         contentAttached = false
+        isAwaitingFirstFrame = false
+        handler.removeCallbacks(revealContentRunnable)
         contentSurface?.release()
         contentSurface = null
+        contentBufferQueue?.clearSyncTransaction()
         contentBufferQueue?.destroy()
         contentBufferQueue = null
         contentSurfaceControl?.let { SurfaceControl.Transaction().remove(it).apply() }
         contentSurfaceControl = null
+    }
+
+    /**
+     * Fades the veil out once the app drew, or after a while if it does not.
+     * Called in system handler
+     */
+    private fun revealContent() {
+        handler.removeCallbacks(revealContentRunnable)
+        if (!isAwaitingFirstFrame) return
+        isAwaitingFirstFrame = false
+        contentBufferQueue?.clearSyncTransaction()
+        val veil = veilView ?: return
+        if (veil.visibility != View.VISIBLE) return
+        veil.animate().cancel()
+        veil.animate()
+            .alpha(0f)
+            .setDuration(VEIL_FADE_DURATION_MS)
+            .withEndAction {
+                veil.visibility = View.GONE
+                veil.alpha = 1f
+            }
+            .start()
     }
 
     override fun onDisplayAdd(displayId: Int) {
@@ -523,6 +557,7 @@ class FreeformWindow(
             FreeformWindowManager.moveToTop(this)
             if (FreeformWindowManager.isHiddenForRecents()) updateHiddenForRecents(true, false)
             handler.postDelayed(clearWindowAnimationsRunnable, ENTER_ANIM_DURATION_MS)
+            if (isAwaitingFirstFrame) handler.postDelayed(revealContentRunnable, FIRST_FRAME_TIMEOUT_MS)
             displayManager.registerDisplayListener(displayListener, handler)
             windowManagerInt.registerDisplaySecureContentListener(this)
             windowManagerInt.registerWindowFocusChangeListener(focusChangeListener)
@@ -592,6 +627,7 @@ class FreeformWindow(
         }
         rootView.addView(view, ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
         if (freeformConfig.isHangUp) showMinimizedViews(true)
+        else if (isAwaitingFirstFrame) veilView?.visibility = View.VISIBLE
         return true
     }
 

@@ -97,9 +97,10 @@
 
         <FrameLayout
             android:id="@+id/veilView"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
+            android:layout_width="0dp"
+            android:layout_height="0dp"
             android:tag="veilView"
+            android:background="@color/color_surface"
             android:visibility="gone"
             app:layout_constraintBottom_toTopOf="@+id/bottomBar"
             app:layout_constraintEnd_toEndOf="parent"
@@ -110,7 +111,8 @@
                 android:tag="veilAppIcon"
                 android:layout_width="48dp"
                 android:layout_height="48dp"
-                android:layout_centerInParent="true"/>
+                android:layout_gravity="center"
+                android:importantForAccessibility="no" />
         </FrameLayout>
 
         <LinearLayout

@@ -101,6 +101,8 @@ class ScaleTouchListener(private val window: FreeformWindow, private val isRight
                 startX = event.rawX
                 startY = event.rawY
                 rootView.visibility = View.INVISIBLE
+                veilView.animate().cancel()
+                veilView.alpha = 1f
                 veilView.visibility = View.VISIBLE
             }
             MotionEvent.ACTION_MOVE -> {
