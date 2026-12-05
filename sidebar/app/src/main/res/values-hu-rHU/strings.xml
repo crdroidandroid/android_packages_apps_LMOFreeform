@@ -9,7 +9,7 @@
     <string name="sidebar_settings_description">Oldalsáv beállításainak megnyitása</string>
     <string name="sidebar_predicted_apps">Alkalmazásjavaslatok megjelenítése</string>
     <string name="sidebar_predicted_apps_summary">Legfeljebb 6 javasolt alkalmazás megjelenítése a rögzített alkalmazások alatt</string>
-    <string name="sidebar_app_suggested_summary">Currently shown as a suggested app. Turn on to pin it at the top.</string>
+    <string name="sidebar_app_suggested_summary">Jelenleg javasolt alkalmazásként jelenik meg. Kapcsolja be, ha legfelül szeretné rögzíteni.</string>
     <string name="sidebar_auto_enable_selected_apps">Oldalsáv automatikus engedélyezése a kiválasztott alkalmazásokhoz</string>
     <string name="sidebar_auto_enable_selected_apps_summary">Oldalsáv automatikus megjelenítése a konfigurált alkalmazások indításakor</string>
     <string name="sidebar_per_app_config">Alkalmazások konfigurálása</string>
@@ -51,6 +51,6 @@
     <string name="sidebar_swipe_to_open_summary">Nyissa meg az oldalsáv fiókját, amikor a csúszkát vízszintesen elhúzza</string>
     <string name="sidebar_hide_on_gamespace_title">Elrejtés, ha a GameSpace aktív</string>
     <string name="sidebar_hide_on_gamespace_summary">Az oldalsáv csúszkájának automatikus elrejtése a játék GameSpace-el való futása közben</string>
-    <string name="all_app_search">Search apps</string>
-    <string name="all_app_search_clear">Clear search</string>
+    <string name="all_app_search">Alkalmazások keresése</string>
+    <string name="all_app_search_clear">Keresés törlése</string>
 </resources>
