@@ -53,4 +53,6 @@
     <string name="sidebar_swipe_to_open_summary">Відкрити бічну панель, коли повзунок переміщується по горизонталі</string>
     <string name="sidebar_hide_on_gamespace_title">Приховувати коли GameSpace активний</string>
     <string name="sidebar_hide_on_gamespace_summary">Автоматично приховувати бічну панель, коли гра запускається GameSpace</string>
+    <string name="all_app_search">Search apps</string>
+    <string name="all_app_search_clear">Clear search</string>
 </resources>
