@@ -64,6 +64,28 @@
                     style="@style/MenuItemText"
                     android:text="@string/freeform_app_info" />
             </LinearLayout>
+
+            <LinearLayout
+                android:tag="menuRestart"
+                style="@style/MenuItem">
+                <ImageView
+                    style="@style/MenuItemIcon"
+                    android:src="@drawable/ic_restart" />
+                <TextView
+                    style="@style/MenuItemText"
+                    android:text="@string/freeform_restart_app" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:tag="menuForceClose"
+                style="@style/MenuItem">
+                <ImageView
+                    style="@style/MenuItemIcon"
+                    android:src="@drawable/ic_force_close" />
+                <TextView
+                    style="@style/MenuItemText"
+                    android:text="@string/freeform_force_close" />
+            </LinearLayout>
         </LinearLayout>
     </androidx.cardview.widget.CardView>
 </FrameLayout>

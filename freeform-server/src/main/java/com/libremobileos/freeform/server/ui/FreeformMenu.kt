@@ -69,10 +69,16 @@ class FreeformMenu(
         val pin = resourceHolder.getLayoutChildViewByTag<View>(menu, "menuPin")
         val maximize = resourceHolder.getLayoutChildViewByTag<View>(menu, "menuMaximize")
         val appInfo = resourceHolder.getLayoutChildViewByTag<View>(menu, "menuAppInfo")
-        if (pin == null || maximize == null || appInfo == null) return
+        val restart = resourceHolder.getLayoutChildViewByTag<View>(menu, "menuRestart")
+        val forceClose = resourceHolder.getLayoutChildViewByTag<View>(menu, "menuForceClose")
+        if (pin == null || maximize == null || appInfo == null || restart == null ||
+                forceClose == null) return
         pin.setOnClickListener { onItemClick { handleHangUp() } }
         maximize.setOnClickListener { onItemClick { maximize() } }
         appInfo.setOnClickListener { onItemClick { openAppInfo() } }
+        if (window.canRestartApp()) restart.setOnClickListener { onItemClick { restartApp() } }
+        else restart.visibility = View.GONE
+        forceClose.setOnClickListener { onItemClick { forceCloseApp() } }
         // Taps on the shadow around the menu must not dismiss it.
         menu.isClickable = true
         menu.alpha = 0f

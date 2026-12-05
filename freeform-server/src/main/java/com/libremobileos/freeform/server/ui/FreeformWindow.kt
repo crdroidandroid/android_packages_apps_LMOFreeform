@@ -100,6 +100,11 @@ class FreeformWindow(
     // The veil covers the content until the app draws its first frame.
     private var isAwaitingFirstFrame = false
     private val revealContentRunnable = Runnable { revealContent() }
+    // Set from force stopping the app to restart it until it is launched again.
+    private var isRestarting = false
+    // Set from launching the app again until its first frame, which must not be the empty one
+    // the display draws once the app is gone.
+    private var isRelaunching = false
     private var hasTopFocus = false
     private var isClosing = false
     private var isHiddenForRecents = false
@@ -294,10 +299,7 @@ class FreeformWindow(
         contentSurfaceControl = sc
         contentBufferQueue = bufferQueue
         updateContentBufferSize(freeformConfig.freeformWidth, freeformConfig.freeformHeight)
-        isAwaitingFirstFrame = bufferQueue.syncNextTransaction { t ->
-            t.apply()
-            handler.post(revealContentRunnable)
-        }
+        isAwaitingFirstFrame = awaitFirstFrame()
         contentSurface = bufferQueue.createSurface()
         return contentSurface?.isValid == true
     }
@@ -384,6 +386,29 @@ class FreeformWindow(
     }
 
     /**
+     * Holds back the next frame of the display until [onFirstFrame].
+     */
+    private fun awaitFirstFrame(): Boolean {
+        val bufferQueue = contentBufferQueue ?: return false
+        return bufferQueue.syncNextTransaction { t ->
+            t.apply()
+            handler.post { onFirstFrame() }
+        }
+    }
+
+    /**
+     * Called in system handler
+     */
+    private fun onFirstFrame() {
+        if (!isAwaitingFirstFrame) return
+        if (isRelaunching && freeformTaskStackListener?.taskId == -1) {
+            awaitFirstFrame()
+            return
+        }
+        revealContent()
+    }
+
+    /**
      * Fades the veil out once the app drew, or after a while if it does not.
      * Called in system handler
      */
@@ -391,6 +416,7 @@ class FreeformWindow(
         handler.removeCallbacks(revealContentRunnable)
         if (!isAwaitingFirstFrame) return
         isAwaitingFirstFrame = false
+        isRelaunching = false
         contentBufferQueue?.clearSyncTransaction()
         val veil = veilView ?: return
         if (veil.visibility != View.VISIBLE) return
@@ -745,6 +771,7 @@ class FreeformWindow(
      */
     fun onTaskRemoved() {
         handler.post {
+            if (isRestarting) return@post
             if (isClosing) {
                 destroy("onTaskRemoved", shouldRemoveTask = true)
                 return@post
@@ -956,6 +983,72 @@ class FreeformWindow(
             pendingIntent, freeformConfig.width, freeformConfig.height, freeformConfig.densityDpi)
     }
 
+    /** Whether the app can be launched again, which a pending intent might not allow. */
+    fun canRestartApp() = appConfig.userId != -100
+
+    /**
+     * Force stops the app and launches it again in this window, behind the veil.
+     * Called in system handler
+     */
+    fun restartApp() {
+        if (isClosing || isRestarting || !canRestartApp()) return
+        isRestarting = true
+        handler.removeCallbacks(revealContentRunnable)
+        contentBufferQueue?.clearSyncTransaction()
+        isAwaitingFirstFrame = true
+        if (!freeformConfig.isHangUp) {
+            veilView?.apply {
+                animate().cancel()
+                alpha = 1f
+                visibility = View.VISIBLE
+            }
+        }
+        forceStopApp(removeTask = true) { relaunchApp() }
+    }
+
+    /**
+     * Called in system handler
+     */
+    private fun relaunchApp() {
+        if (!isRestarting || isClosing) return
+        isRestarting = false
+        isRelaunching = true
+        freeformTaskStackListener?.taskId = -1
+        awaitFirstFrame()
+        handler.postDelayed(revealContentRunnable, FIRST_FRAME_TIMEOUT_MS)
+        startApp()
+    }
+
+    /**
+     * Force stops the app and closes the window, which removes the task the app left empty
+     * instead of sending it home.
+     * Called in system handler
+     */
+    fun forceCloseApp() {
+        if (isClosing || isRestarting) return
+        isTaskRemoved = true
+        forceStopApp(removeTask = false)
+        close()
+    }
+
+    /**
+     * Force stopping finishes the activities of the app but leaves its task on this display.
+     */
+    private fun forceStopApp(removeTask: Boolean, onStopped: (() -> Unit)? = null) {
+        val userId = if (appConfig.userId >= 0) appConfig.userId else UserHandle.USER_CURRENT
+        val taskId = freeformTaskStackListener?.taskId ?: -1
+        postOnWorkerHandler {
+            runCatching {
+                SystemServiceHolder.activityManager.forceStopPackage(appConfig.packageName, userId)
+            }.onFailure { Slog.e(TAG, "forceStopPackage failed: $it") }
+            if (removeTask && taskId != -1) {
+                runCatching { SystemServiceHolder.activityTaskManager.removeTask(taskId) }
+                    .onFailure { Slog.e(TAG, "removeTask failed: $it") }
+            }
+            onStopped?.let { handler.post(it) }
+        }
+    }
+
     private fun isSidebarAllApps() =
         appConfig.packageName == SIDEBAR_PACKAGE && appConfig.activityName == ALL_APP_ACTIVITY
 
@@ -981,6 +1074,7 @@ class FreeformWindow(
         handler.post {
             if (isClosing) return@post
             isClosing = true
+            isRestarting = false
             cancelPositionSprings()
             dismissAppMenu()
             val layout = freeformLayout

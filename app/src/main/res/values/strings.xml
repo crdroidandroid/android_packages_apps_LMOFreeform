@@ -5,4 +5,6 @@
     <string name="back">Back</string>
     <string name="freeform_pin">Pin</string>
     <string name="freeform_app_info">App info</string>
+    <string name="freeform_restart_app">Restart app</string>
+    <string name="freeform_force_close">Force close</string>
 </resources>
