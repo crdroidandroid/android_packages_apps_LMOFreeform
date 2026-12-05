@@ -50,4 +50,6 @@
     <string name="sidebar_swipe_to_open_summary">Open the sidebar drawer when the slider is swiped horizontally</string>
     <string name="sidebar_hide_on_gamespace_title">Hide when GameSpace is active</string>
     <string name="sidebar_hide_on_gamespace_summary">Automatically hide the sidebar slider when a game is running with GameSpace</string>
+    <string name="all_app_search">Search apps</string>
+    <string name="all_app_search_clear">Clear search</string>
 </resources>
