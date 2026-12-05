@@ -51,4 +51,6 @@
     <string name="sidebar_swipe_to_open_summary">Ouvrir le tiroir latéral lorsque le curseur est glissé horizontalement</string>
     <string name="sidebar_hide_on_gamespace_title">Cacher lorsque GameSpace est actif</string>
     <string name="sidebar_hide_on_gamespace_summary">Masquer automatiquement le curseur de la barre latérale lorsqu\'une partie est en cours d\'exécution avec GameSpace</string>
+    <string name="all_app_search">Search apps</string>
+    <string name="all_app_search_clear">Clear search</string>
 </resources>
