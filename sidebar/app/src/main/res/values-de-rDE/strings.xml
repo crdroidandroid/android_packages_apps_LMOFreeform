@@ -51,4 +51,6 @@
     <string name="sidebar_swipe_to_open_summary">Öffnet die Seitenleiste beim horizontalen Wischen über den Schieberegler</string>
     <string name="sidebar_hide_on_gamespace_title">Verstecken, wenn GameSpace aktiv ist</string>
     <string name="sidebar_hide_on_gamespace_summary">Sidebar Slider automatisch ausblenden, wenn ein Spiel mit GameSpace läuft</string>
+    <string name="all_app_search">Search apps</string>
+    <string name="all_app_search_clear">Clear search</string>
 </resources>
