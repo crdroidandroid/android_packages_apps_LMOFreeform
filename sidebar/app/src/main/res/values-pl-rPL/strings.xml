@@ -53,6 +53,6 @@
     <string name="sidebar_swipe_to_open_summary">Otwieraj panel boczny po poziomym przesunięciu suwaka</string>
     <string name="sidebar_hide_on_gamespace_title">Ukrywaj, kiedy przestrzeń gier jest aktywna</string>
     <string name="sidebar_hide_on_gamespace_summary">Automatycznie ukrywaj suwak paska bocznego, gdy gra jest uruchomiona z poziomu przestrzeni gier</string>
-    <string name="all_app_search">Search apps</string>
-    <string name="all_app_search_clear">Clear search</string>
+    <string name="all_app_search">Szukaj aplikacji</string>
+    <string name="all_app_search_clear">Wyczyść wyszukiwanie</string>
 </resources>
