@@ -52,4 +52,6 @@
     <string name="sidebar_swipe_to_open_summary">Deschideți sertarul cu bară laterală atunci când glisorul este glisat orizontal</string>
     <string name="sidebar_hide_on_gamespace_title">Ascunde când GameSpace este activ</string>
     <string name="sidebar_hide_on_gamespace_summary">Ascunde automat glisorul barei laterale atunci când un joc rulează cu GameSpace</string>
+    <string name="all_app_search">Search apps</string>
+    <string name="all_app_search_clear">Clear search</string>
 </resources>
