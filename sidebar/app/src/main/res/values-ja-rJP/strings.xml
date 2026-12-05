@@ -9,7 +9,7 @@
     <string name="sidebar_settings_description">サイドバーの設定を開く</string>
     <string name="sidebar_predicted_apps">アプリの候補を表示</string>
     <string name="sidebar_predicted_apps_summary">ピン留めされたアプリの下に、推奨アプリを最大6つ表示します</string>
-    <string name="sidebar_app_suggested_summary">Currently shown as a suggested app. Turn on to pin it at the top.</string>
+    <string name="sidebar_app_suggested_summary">現在、提案されたアプリとして表示されています。上部に固定するにはオンにしてください。</string>
     <string name="sidebar_auto_enable_selected_apps">選択したアプリでサイドバーを自動的に有効にする</string>
     <string name="sidebar_auto_enable_selected_apps_summary">アプリの起動時にサイドバーを自動的に表示する</string>
     <string name="sidebar_per_app_config">アプリの設定</string>
@@ -50,6 +50,6 @@
     <string name="sidebar_swipe_to_open_summary">スライダーを水平方向にスワイプしたときにサイドバーのドロワーを開く</string>
     <string name="sidebar_hide_on_gamespace_title">ゲームスペースがアクティブなときに非表示</string>
     <string name="sidebar_hide_on_gamespace_summary">ゲームスペースでゲームを実行しているときにサイドバーのスライダーを自動的に非表示にします</string>
-    <string name="all_app_search">Search apps</string>
-    <string name="all_app_search_clear">Clear search</string>
+    <string name="all_app_search">アプリを検索</string>
+    <string name="all_app_search_clear">検索をクリア</string>
 </resources>
