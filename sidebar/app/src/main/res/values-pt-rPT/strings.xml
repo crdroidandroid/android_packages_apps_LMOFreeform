@@ -51,4 +51,6 @@
     <string name="sidebar_swipe_to_open_summary">Abrir a gaveta de barra lateral quando o controle deslizante for deslizado horizontalmente</string>
     <string name="sidebar_hide_on_gamespace_title">Esconder quando o Espaço de jogo estiver ativo</string>
     <string name="sidebar_hide_on_gamespace_summary">Ocultar automaticamente o controle deslizante de barra lateral quando um jogo estiver em execução com o Espaço de jogo</string>
+    <string name="all_app_search">Search apps</string>
+    <string name="all_app_search_clear">Clear search</string>
 </resources>
