@@ -53,6 +53,6 @@
     <string name="sidebar_swipe_to_open_summary">Открывать боковую панель горизонтальным смахиванием полосы</string>
     <string name="sidebar_hide_on_gamespace_title">Скрывать, когда GameSpace активен</string>
     <string name="sidebar_hide_on_gamespace_summary">Автоматически скрывать полосу вызова, когда игра запущена с GameSpace</string>
-    <string name="all_app_search">Search apps</string>
-    <string name="all_app_search_clear">Clear search</string>
+    <string name="all_app_search">Поиск приложений</string>
+    <string name="all_app_search_clear">Очистить поиск</string>
 </resources>
