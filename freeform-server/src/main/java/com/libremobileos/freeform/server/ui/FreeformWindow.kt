@@ -4,6 +4,8 @@ import android.animation.Animator
 import android.animation.AnimatorListenerAdapter
 import android.animation.ValueAnimator
 import android.annotation.SuppressLint
+import android.app.ActivityManager
+import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -12,12 +14,15 @@ import android.content.pm.ActivityInfo
 import android.content.res.Configuration
 import android.graphics.drawable.Drawable
 import android.hardware.display.DisplayManager
+import android.net.Uri
 import android.graphics.PixelFormat
 import android.graphics.Rect
 import android.graphics.BLASTBufferQueue
 import android.os.Build
 import android.os.Handler
 import android.os.Process
+import android.os.UserHandle
+import android.provider.Settings
 import android.util.FloatProperty
 import android.util.Slog
 import android.view.Display
@@ -73,6 +78,7 @@ class FreeformWindow(
     private var bottomBarView: View? = null
     private var minimizedIconContainer: View? = null
     private var minimizedIconImage: ImageView? = null
+    private var appMenu: FreeformMenu? = null
     var veilView: ViewGroup? = null
     var displayId = Display.INVALID_DISPLAY
         private set
@@ -183,6 +189,7 @@ class FreeformWindow(
             defaultDisplayWidth = info.appWidth
             defaultDisplayHeight = info.appHeight
             defaultDisplayRotation = info.rotation
+            dismissAppMenu(false)
             measureSize()
             changeOrientation()
             if (freeformConfig.isHangUp) toMinimizedIcon()
@@ -593,15 +600,15 @@ class FreeformWindow(
         bottomBarView?.setOnTouchListener(moveTouchListener)
         val appIconView = resourceHolder.getLayoutChildViewByTag<ImageView>(tmpFreeformLayout, "appIcon")
         val packageNameView = resourceHolder.getLayoutChildViewByTag<TextView>(tmpFreeformLayout, "packageName")
-        val maximizeView = resourceHolder.getLayoutChildViewByTag<View>(tmpFreeformLayout, "maximizeView")
+        val appChip = resourceHolder.getLayoutChildViewByTag<View>(tmpFreeformLayout, "appChip")
+        val appChipArrow = resourceHolder.getLayoutChildViewByTag<View>(tmpFreeformLayout, "appChipArrow")
         val closeView = resourceHolder.getLayoutChildViewByTag<View>(tmpFreeformLayout, "closeView")
-        val minimizeView = resourceHolder.getLayoutChildViewByTag<View>(tmpFreeformLayout, "minimizeView")
         val arrowBack = resourceHolder.getLayoutChildViewByTag<View>(tmpFreeformLayout, "arrowBack")
         val leftScaleView = resourceHolder.getLayoutChildViewByTag<View>(tmpFreeformLayout, "leftScaleView")
         val rightScaleView = resourceHolder.getLayoutChildViewByTag<View>(tmpFreeformLayout, "rightScaleView")
         val veilAppIconView = resourceHolder.getLayoutChildViewByTag<ImageView>(tmpFreeformLayout, "veilAppIcon")
-        if (null == closeView || null == leftScaleView || null == rightScaleView 
-                || null == maximizeView || null == minimizeView || null == appIconView || null == packageNameView
+        if (null == closeView || null == leftScaleView || null == rightScaleView
+                || null == appChip || null == appChipArrow || null == appIconView || null == packageNameView
                 || null == veilAppIconView || null == arrowBack) {
             Slog.e(TAG, "left&leftScale&rightScale view is null")
             destroy("inflateChrome:left&leftScale&rightScale view is null")
@@ -611,12 +618,11 @@ class FreeformWindow(
         appIconView.setImageDrawable(appIcon)
         packageNameView.text = appPackageName
         closeView.setOnClickListener(LeftViewClickListener(this))
+        appChip.setOnTouchListener(moveTouchListener)
         if (isSidebarAllApps()) {
-            maximizeView.visibility = View.GONE
-            minimizeView.visibility = View.GONE
+            appChipArrow.visibility = View.GONE
         } else {
-            maximizeView.setOnClickListener(MaximizeClickListener(this))
-            minimizeView.setOnClickListener(MinimizeClickListener(this))
+            appChip.setOnClickListener { postOnHandler { showAppMenu(appChip) } }
         }
         arrowBack.setOnClickListener(RightViewClickListener(this))
         leftScaleView.setOnTouchListener(ScaleTouchListener(this, false))
@@ -643,6 +649,7 @@ class FreeformWindow(
         val layout = freeformLayout ?: return
         val view = freeformView ?: return
         dlog(TAG, "recreateChrome")
+        dismissAppMenu(false)
         runCatching { windowManager.removeViewImmediate(layout) }
             .onFailure { Slog.e(TAG, "removeViewImmediate failed: $it") }
         (view.parent as? ViewGroup)?.removeView(view)
@@ -688,6 +695,7 @@ class FreeformWindow(
         if (isClosing || isViewRemoved || isHiddenForRecents == hidden) return
         val layout = freeformLayout ?: return
         isHiddenForRecents = hidden
+        if (hidden) dismissAppMenu()
         windowParams.flags = if (hidden) {
             windowParams.flags or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
         } else {
@@ -770,6 +778,7 @@ class FreeformWindow(
 
         dlog(TAG, "handleHangUp isHangUp=${freeformConfig.isHangUp}")
         cancelPositionSprings()
+        dismissAppMenu()
         if (freeformConfig.isHangUp) {
             freeformConfig.apply {
                 inHangUpX = windowParams.x
@@ -898,6 +907,55 @@ class FreeformWindow(
         }
     }
 
+    /**
+     * Called in system handler
+     */
+    private fun showAppMenu(anchor: View) {
+        if (isClosing || isViewRemoved || freeformConfig.isHangUp) return
+        dismissAppMenu(false)
+        appMenu = FreeformMenu(this, resourceHolder).also { it.show(anchor) }
+    }
+
+    /**
+     * Called in system handler
+     */
+    private fun dismissAppMenu(animate: Boolean = true) {
+        appMenu?.dismiss(animate)
+        appMenu = null
+    }
+
+    /** Moves the task to the default display, which closes the window. */
+    fun maximize() {
+        val taskId = freeformTaskStackListener?.taskId ?: -1
+        if (taskId == -1) {
+            Slog.e(TAG, "taskId is -1, cannot move")
+            return
+        }
+        postOnWorkerHandler {
+            runCatching {
+                SystemServiceHolder.activityTaskManager.moveRootTaskToDisplay(taskId, Display.DEFAULT_DISPLAY)
+            }.onFailure { Slog.e(TAG, "moveRootTaskToDisplay failed: $it") }
+        }
+    }
+
+    /** Opens the app info page of the app in a window of its own. */
+    fun openAppInfo() {
+        val userId = if (appConfig.userId >= 0) appConfig.userId else ActivityManager.getCurrentUser()
+        val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+            Uri.fromParts("package", appConfig.packageName, null))
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_MULTIPLE_TASK)
+        val settingsPackage = context.packageManager
+            .resolveActivityAsUser(intent, 0, userId)?.activityInfo?.packageName
+        if (settingsPackage == null) {
+            Slog.e(TAG, "openAppInfo: no app info activity")
+            return
+        }
+        val pendingIntent = PendingIntent.getActivityAsUser(context, 0, intent,
+            PendingIntent.FLAG_IMMUTABLE, null, UserHandle.of(userId))
+        FreeformWindowManager.addWindow(handler, context, settingsPackage, "", -100, -1,
+            pendingIntent, freeformConfig.width, freeformConfig.height, freeformConfig.densityDpi)
+    }
+
     private fun isSidebarAllApps() =
         appConfig.packageName == SIDEBAR_PACKAGE && appConfig.activityName == ALL_APP_ACTIVITY
 
@@ -924,6 +982,7 @@ class FreeformWindow(
             if (isClosing) return@post
             isClosing = true
             cancelPositionSprings()
+            dismissAppMenu()
             val layout = freeformLayout
             if (layout == null || !layout.isAttachedToWindow) {
                 finishCloseRunnable.run()
@@ -1148,6 +1207,7 @@ class FreeformWindow(
         }
         
         handler.removeCallbacks(destroyRunnable)
+        handler.post { dismissAppMenu(false) }
         
         freeformTaskStackListener?.let {
             SystemServiceHolder.activityTaskManager.unregisterTaskStackListener(it)

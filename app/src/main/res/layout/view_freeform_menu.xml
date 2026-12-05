@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     SPDX-FileCopyrightText: crDroid Android Project
+     SPDX-License-Identifier: Apache-2.0
+-->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:clipToPadding="false"
+    android:padding="@dimen/menu_shadow_inset">
+
+    <androidx.cardview.widget.CardView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        app:cardBackgroundColor="@color/color_surface"
+        app:cardCornerRadius="@dimen/menu_corner_radius"
+        app:cardElevation="@dimen/menu_elevation">
+
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:minWidth="@dimen/menu_min_width"
+            android:orientation="vertical"
+            android:padding="4dp">
+
+            <LinearLayout
+                android:tag="menuPin"
+                style="@style/MenuItem">
+                <ImageView
+                    style="@style/MenuItemIcon"
+                    android:src="@drawable/ic_pin" />
+                <TextView
+                    style="@style/MenuItemText"
+                    android:text="@string/freeform_pin" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:tag="menuMaximize"
+                style="@style/MenuItem">
+                <ImageView
+                    style="@style/MenuItemIcon"
+                    android:src="@drawable/ic_maximize" />
+                <TextView
+                    style="@style/MenuItemText"
+                    android:text="@string/maximize" />
+            </LinearLayout>
+
+            <!-- A plain View would take all the width offered and widen the menu. -->
+            <FrameLayout
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:layout_marginHorizontal="12dp"
+                android:layout_marginVertical="4dp"
+                android:background="@color/color_surface_highest" />
+
+            <LinearLayout
+                android:tag="menuAppInfo"
+                style="@style/MenuItem">
+                <ImageView
+                    style="@style/MenuItemIcon"
+                    android:src="@drawable/ic_info" />
+                <TextView
+                    style="@style/MenuItemText"
+                    android:text="@string/freeform_app_info" />
+            </LinearLayout>
+        </LinearLayout>
+    </androidx.cardview.widget.CardView>
+</FrameLayout>

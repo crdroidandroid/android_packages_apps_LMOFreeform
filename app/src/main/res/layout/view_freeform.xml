@@ -30,11 +30,11 @@
                 android:gravity="center_vertical"
                 android:orientation="horizontal"
                 android:paddingStart="4dp"
-                android:paddingEnd="10dp"
+                android:paddingEnd="6dp"
                 app:layout_constrainedWidth="true"
                 app:layout_constraintHorizontal_bias="0"
                 app:layout_constraintStart_toStartOf="parent"
-                app:layout_constraintEnd_toStartOf="@id/minimizeView"
+                app:layout_constraintEnd_toStartOf="@id/closeView"
                 app:layout_constraintTop_toTopOf="parent"
                 app:layout_constraintBottom_toBottomOf="parent">
                 <ImageView
@@ -49,30 +49,21 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="6dp"
+                    android:layout_weight="1"
                     android:ellipsize="end"
                     android:maxLines="1"
                     android:fontFamily="@*android:string/config_bodyFontFamilyMedium"
                     android:textSize="12sp"
                     android:textColor="@color/color_text" />
+                <ImageView
+                    android:id="@+id/appChipArrow"
+                    android:tag="appChipArrow"
+                    android:layout_width="16dp"
+                    android:layout_height="16dp"
+                    android:layout_marginStart="2dp"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_expand_more" />
             </LinearLayout>
-            <ImageView
-                android:id="@+id/minimizeView"
-                android:tag="minimizeView"
-                style="@style/HeaderButton"
-                android:contentDescription="@string/minimize"
-                android:src="@drawable/ic_minimize"
-                app:layout_constraintEnd_toStartOf="@id/maximizeView"
-                app:layout_constraintTop_toTopOf="parent"
-                app:layout_constraintBottom_toBottomOf="parent" />
-            <ImageView
-                android:id="@+id/maximizeView"
-                android:tag="maximizeView"
-                style="@style/HeaderButton"
-                android:contentDescription="@string/maximize"
-                android:src="@drawable/ic_maximize"
-                app:layout_constraintEnd_toStartOf="@id/closeView"
-                app:layout_constraintTop_toTopOf="parent"
-                app:layout_constraintBottom_toBottomOf="parent" />
             <ImageView
                 android:id="@+id/closeView"
                 android:tag="closeView"

@@ -9,6 +9,12 @@
     <dimen name="header_button_size">28dp</dimen>
     <dimen name="bar_button_radius">11dp</dimen>
     <dimen name="resize_grip_size">14dp</dimen>
+    <dimen name="menu_corner_radius">16dp</dimen>
+    <dimen name="menu_elevation">3dp</dimen>
+    <dimen name="menu_shadow_inset">8dp</dimen>
+    <dimen name="menu_min_width">112dp</dimen>
+    <dimen name="menu_item_height">44dp</dimen>
+    <dimen name="menu_item_radius">12dp</dimen>
 
     <dimen name="minimized_icon_size">64dp</dimen>
     <!-- paddingStart (4dp) + arrow (12dp) + icon (64dp) + padding (2*4dp) -->

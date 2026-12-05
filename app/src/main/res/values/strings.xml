@@ -1,7 +1,8 @@
 <resources>
     <string name="app_name">LMOFreeform</string>
-    <string name="minimize">Minimize</string>
     <string name="maximize">Maximize</string>
     <string name="close">Close</string>
     <string name="back">Back</string>
+    <string name="freeform_pin">Pin</string>
+    <string name="freeform_app_info">App info</string>
 </resources>

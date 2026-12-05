@@ -1,23 +1,27 @@
 package com.libremobileos.freeform.server.ui
 
 import android.annotation.SuppressLint
-import android.os.Build
-import android.util.Slog
 import android.view.Display
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewConfiguration
 import com.libremobileos.freeform.server.LMOFreeformServiceHolder
-import com.libremobileos.freeform.server.SystemServiceHolder
 import kotlin.math.abs
+import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.roundToInt
 
+/**
+ * Moves the window. A clickable view is pressed and clicked on a tap that did not move it.
+ */
 class MoveTouchListener(
     private val window: FreeformWindow
 ) : View.OnTouchListener{
     private var startX = 0.0f
     private var startY = 0.0f
+    private var downX = 0.0f
+    private var downY = 0.0f
+    private var isDragging = false
     @SuppressLint("ClickableViewAccessibility")
     override fun onTouch(v: View, event: MotionEvent): Boolean {
         val layout = window.freeformLayout ?: return true
@@ -26,9 +30,21 @@ class MoveTouchListener(
             MotionEvent.ACTION_DOWN -> {
                 startX = event.rawX
                 startY = event.rawY
+                downX = event.rawX
+                downY = event.rawY
+                isDragging = false
                 window.cancelPositionSprings()
+                if (v.isClickable) {
+                    v.drawableHotspotChanged(event.x, event.y)
+                    v.isPressed = true
+                }
             }
             MotionEvent.ACTION_MOVE -> {
+                if (!isDragging && hypot(event.rawX - downX, event.rawY - downY) >
+                        ViewConfiguration.get(v.context).scaledTouchSlop) {
+                    isDragging = true
+                    v.isPressed = false
+                }
                 window.windowManager.updateViewLayout(layout, window.windowParams.apply {
                     x = (x + event.rawX - startX).roundToInt()
                     y = (y + event.rawY - startY).roundToInt()
@@ -37,9 +53,12 @@ class MoveTouchListener(
                 startY = event.rawY
             }
             MotionEvent.ACTION_UP -> {
+                v.isPressed = false
                 window.makeSureFreeformInScreen()
                 window.postOnHandler { onUserInteraction() }
+                if (!isDragging && v.isClickable) v.performClick()
             }
+            MotionEvent.ACTION_CANCEL -> v.isPressed = false
         }
         return true
     }
@@ -50,35 +69,6 @@ class LeftViewClickListener(private val window: FreeformWindow) : View.OnClickLi
         window.close()
     }
 
-}
-
-/**
- * maximize freeform screen
- */
-class MaximizeClickListener(private val window: FreeformWindow): View.OnClickListener {
-    companion object {
-        private const val TAG = "LMOFreeform/TouchListener"
-    }
-    override fun onClick(v: View) {
-        val taskId = window.freeformTaskStackListener?.taskId ?: return
-        if (taskId == -1) {
-            Slog.e(TAG, "taskId is -1, cannot move")
-            return
-        }
-        window.postOnWorkerHandler {
-            runCatching { SystemServiceHolder.activityTaskManager.moveRootTaskToDisplay(taskId, Display.DEFAULT_DISPLAY) }
-                .onFailure { Slog.e(TAG, "moveRootTaskToDisplay failed: $it") }
-        }
-    }
-}
-
-/**
- * Minimize freeform
- */
-class MinimizeClickListener(private val window: FreeformWindow): View.OnClickListener {
-    override fun onClick(v: View) {
-        window.postOnHandler { handleHangUp() }
-    }
 }
 
 class RightViewClickListener(private val window: FreeformWindow) : View.OnClickListener {
