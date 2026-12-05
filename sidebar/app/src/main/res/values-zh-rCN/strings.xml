@@ -50,4 +50,6 @@
     <string name="sidebar_swipe_to_open_summary">滑动滑块即可打开侧边栏抽屉</string>
     <string name="sidebar_hide_on_gamespace_title">当游戏空间启用时隐藏</string>
     <string name="sidebar_hide_on_gamespace_summary">使用游戏空间并在游戏运行时自动隐藏侧边栏滑块</string>
+    <string name="all_app_search">Search apps</string>
+    <string name="all_app_search_clear">Clear search</string>
 </resources>
