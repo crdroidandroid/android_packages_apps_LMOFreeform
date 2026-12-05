@@ -50,4 +50,6 @@
     <string name="sidebar_swipe_to_open_summary">スライダーを水平方向にスワイプしたときにサイドバーのドロワーを開く</string>
     <string name="sidebar_hide_on_gamespace_title">ゲームスペースがアクティブなときに非表示</string>
     <string name="sidebar_hide_on_gamespace_summary">ゲームスペースでゲームを実行しているときにサイドバーのスライダーを自動的に非表示にします</string>
+    <string name="all_app_search">Search apps</string>
+    <string name="all_app_search_clear">Clear search</string>
 </resources>
