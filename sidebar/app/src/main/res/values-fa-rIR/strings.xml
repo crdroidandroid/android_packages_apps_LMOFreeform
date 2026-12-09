@@ -9,7 +9,7 @@
     <string name="sidebar_settings_description">بازکردن تنظیمات ساید بار</string>
     <string name="sidebar_predicted_apps">نمایش برنامه های پیشنهادی</string>
     <string name="sidebar_predicted_apps_summary">نمایش حداکثر ۶ برنامه پیشنهادی زیر برنامه های پین شده</string>
-    <string name="sidebar_app_suggested_summary">Currently shown as a suggested app. Turn on to pin it at the top.</string>
+    <string name="sidebar_app_suggested_summary">در حال حاضر به‌عنوان یک برنامه پیشنهادی نمایش داده می‌شود. آن را فعال کنید تا در بالا ثابت شود.</string>
     <string name="sidebar_auto_enable_selected_apps">فعال شدن خودکار سایدبار برای برنامه های انتخاب شده</string>
     <string name="sidebar_auto_enable_selected_apps_summary">نمایش خودکار ساید بار هنگام اجرای برنامه های پیکربندی شده</string>
     <string name="sidebar_per_app_config">پیکربندی برنامه ها</string>
@@ -51,6 +51,6 @@
     <string name="sidebar_swipe_to_open_summary">باز کردن کشوی نوار کناری با کشیدن افقی اسلایدر</string>
     <string name="sidebar_hide_on_gamespace_title">مخفی کردن هنگام فعال بودن حالت بازی</string>
     <string name="sidebar_hide_on_gamespace_summary">پنهان کردن خودکار اسلایدر نوار کناری هنگام اجرای بازی با فضای بازی</string>
-    <string name="all_app_search">Search apps</string>
-    <string name="all_app_search_clear">Clear search</string>
+    <string name="all_app_search">جستجوی برنامه‌ها</string>
+    <string name="all_app_search_clear">پاک‌کردن جستجو</string>
 </resources>
