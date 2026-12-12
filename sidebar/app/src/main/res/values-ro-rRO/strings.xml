@@ -9,6 +9,7 @@
     <string name="sidebar_settings_description">Deschideți setările barei laterale</string>
     <string name="sidebar_predicted_apps">Arată sugestiile aplicației</string>
     <string name="sidebar_predicted_apps_summary">Arată până la 6 aplicații sugerate sub aplicații fixate</string>
+    <string name="sidebar_app_suggested_summary">Currently shown as a suggested app. Turn on to pin it at the top.</string>
     <string name="sidebar_auto_enable_selected_apps">Activează automat bara laterală pentru aplicațiile selectate</string>
     <string name="sidebar_auto_enable_selected_apps_summary">Arată automat bara laterală când sunt lansate aplicații configurate</string>
     <string name="sidebar_per_app_config">Configurați aplicațiile</string>
@@ -51,4 +52,6 @@
     <string name="sidebar_swipe_to_open_summary">Deschideți sertarul cu bară laterală atunci când glisorul este glisat orizontal</string>
     <string name="sidebar_hide_on_gamespace_title">Ascunde când GameSpace este activ</string>
     <string name="sidebar_hide_on_gamespace_summary">Ascunde automat glisorul barei laterale atunci când un joc rulează cu GameSpace</string>
+    <string name="all_app_search">Search apps</string>
+    <string name="all_app_search_clear">Clear search</string>
 </resources>

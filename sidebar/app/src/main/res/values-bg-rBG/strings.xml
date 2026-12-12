@@ -9,6 +9,7 @@
     <string name="sidebar_settings_description">Отвори настройки на страничният панел</string>
     <string name="sidebar_predicted_apps">Покажи предложения за приложения</string>
     <string name="sidebar_predicted_apps_summary">Покажи до 6 предложени приложения под закачените</string>
+    <string name="sidebar_app_suggested_summary">Currently shown as a suggested app. Turn on to pin it at the top.</string>
     <string name="sidebar_auto_enable_selected_apps">Автоматично включи страничен панел за избрани приложения</string>
     <string name="sidebar_auto_enable_selected_apps_summary">Автоматично покажи страничният панел когато конфигурирани приложения са пуснати</string>
     <string name="sidebar_per_app_config">Конфигурирай приложения</string>
@@ -50,4 +51,6 @@
     <string name="sidebar_swipe_to_open_summary">Отвори страничния панел когато плъзгачът е плъзнат хоризонтално</string>
     <string name="sidebar_hide_on_gamespace_title">Скрий когато GameSpace е активно</string>
     <string name="sidebar_hide_on_gamespace_summary">Автоматично скрий страничния панел, докато игра се произвежда с GameSpace</string>
+    <string name="all_app_search">Search apps</string>
+    <string name="all_app_search_clear">Clear search</string>
 </resources>

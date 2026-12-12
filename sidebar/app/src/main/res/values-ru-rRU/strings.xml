@@ -9,6 +9,7 @@
     <string name="sidebar_settings_description">Открыть настройки боковой панели</string>
     <string name="sidebar_predicted_apps">Показывать предложения</string>
     <string name="sidebar_predicted_apps_summary">Показывать до 6 рекомендуемых приложений под закреплёнными приложениями</string>
+    <string name="sidebar_app_suggested_summary">В данный момент отображается как рекомендуемое приложение. Включите, чтобы закрепить его вверху.</string>
     <string name="sidebar_auto_enable_selected_apps">Автовключение боковой панели для выбранных приложений</string>
     <string name="sidebar_auto_enable_selected_apps_summary">Автоматическое отображение боковой панели при запуске выбранного приложения</string>
     <string name="sidebar_per_app_config">Настройка приложений</string>
@@ -52,4 +53,6 @@
     <string name="sidebar_swipe_to_open_summary">Открывать боковую панель горизонтальным смахиванием полосы</string>
     <string name="sidebar_hide_on_gamespace_title">Скрывать, когда GameSpace активен</string>
     <string name="sidebar_hide_on_gamespace_summary">Автоматически скрывать полосу вызова, когда игра запущена с GameSpace</string>
+    <string name="all_app_search">Поиск приложений</string>
+    <string name="all_app_search_clear">Очистить поиск</string>
 </resources>

@@ -9,6 +9,7 @@
     <string name="sidebar_settings_description">打開側邊欄設定</string>
     <string name="sidebar_predicted_apps">顯示應用程式建議</string>
     <string name="sidebar_predicted_apps_summary">在固定的應用下方顯示至多6個建議應用</string>
+    <string name="sidebar_app_suggested_summary">Currently shown as a suggested app. Turn on to pin it at the top.</string>
     <string name="sidebar_auto_enable_selected_apps">對選擇的應用程式自動啟用側邊欄</string>
     <string name="sidebar_auto_enable_selected_apps_summary">配置的應用程式啟動時自動顯示側邊欄</string>
     <string name="sidebar_per_app_config">設定應用程式</string>
@@ -49,4 +50,6 @@
     <string name="sidebar_swipe_to_open_summary">水平滑動滑塊時開啟側邊欄選單</string>
     <string name="sidebar_hide_on_gamespace_title">遊戲空間啟動時隱藏</string>
     <string name="sidebar_hide_on_gamespace_summary">當使用「遊戲空間」執行遊戲時，自動隱藏側邊欄滑塊</string>
+    <string name="all_app_search">Search apps</string>
+    <string name="all_app_search_clear">Clear search</string>
 </resources>
