@@ -2,7 +2,7 @@
 <resources>
     <string name="app_name">Bilah sisi</string>
     <!--SettingsFragment-->
-    <string name="enable_sideline">Gunakan Bilah Sisi</string>
+    <string name="sidebar_enable">Gunakan Bilah Sisi</string>
     <string name="sidebar_label">Bilah Sisi</string>
     <string name="sidebar_summary">Buka aplikasi dengan cepat di jendela mengambang</string>
     <string name="sidebar_app_setting_label">Aplikasi yang disematkan</string>

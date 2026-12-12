@@ -2,7 +2,7 @@
 <resources>
     <string name="app_name">Боковая панель</string>
     <!--SettingsFragment-->
-    <string name="enable_sideline">Использовать панель</string>
+    <string name="sidebar_enable">Использовать панель</string>
     <string name="sidebar_label">Боковая панель</string>
     <string name="sidebar_summary">Быстрый запуск приложений из всплывающей панели</string>
     <string name="sidebar_app_setting_label">Закреплённые приложения</string>

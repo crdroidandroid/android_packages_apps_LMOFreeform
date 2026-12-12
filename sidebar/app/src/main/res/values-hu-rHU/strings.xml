@@ -2,7 +2,7 @@
 <resources>
     <string name="app_name">Oldalsáv</string>
     <!--SettingsFragment-->
-    <string name="enable_sideline">Oldalsáv használata</string>
+    <string name="sidebar_enable">Oldalsáv használata</string>
     <string name="sidebar_label">Oldalsáv</string>
     <string name="sidebar_summary">Alkalmazások gyors megnyitása lebegő ablakban</string>
     <string name="sidebar_app_setting_label">Rögzített alkalmazások</string>

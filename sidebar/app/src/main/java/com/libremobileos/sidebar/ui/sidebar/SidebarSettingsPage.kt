@@ -59,7 +59,7 @@ fun SidebarSettingsPage(
             modifier = Modifier.padding(paddingValues)
         ) {
             MainSwitchPreference(object : SwitchPreferenceModel {
-                override val title = stringResource(R.string.enable_sideline)
+                override val title = stringResource(R.string.sidebar_enable)
                 override val checked = { mainChecked.value }
                 override val changeable = { viewModel.isEnabled }
                 override val onCheckedChange: (Boolean) -> Unit = {

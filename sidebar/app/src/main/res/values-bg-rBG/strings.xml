@@ -2,7 +2,7 @@
 <resources>
     <string name="app_name">Страничен панел</string>
     <!--SettingsFragment-->
-    <string name="enable_sideline">Използвай \"Страничен панел\"</string>
+    <string name="sidebar_enable">Използвай \"Страничен панел\"</string>
     <string name="sidebar_label">Страничен панел</string>
     <string name="sidebar_summary">Бързо отваряне на приложения в летящ прозорец</string>
     <string name="sidebar_app_setting_label">Закачени приложения</string>

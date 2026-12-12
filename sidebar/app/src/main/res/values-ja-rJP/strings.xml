@@ -2,7 +2,7 @@
 <resources>
     <string name="app_name">サイドバー</string>
     <!--SettingsFragment-->
-    <string name="enable_sideline">サイドバーを使用</string>
+    <string name="sidebar_enable">サイドバーを使用</string>
     <string name="sidebar_label">サイドバー</string>
     <string name="sidebar_summary">フローティングウィンドウでアプリをすばやく開く</string>
     <string name="sidebar_app_setting_label">ピン留めされたアプリ</string>

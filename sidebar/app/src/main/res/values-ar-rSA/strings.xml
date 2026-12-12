@@ -2,7 +2,7 @@
 <resources>
     <string name="app_name">الشريط الجانبي</string>
     <!--SettingsFragment-->
-    <string name="enable_sideline">استخدام الشريط الجانبي</string>
+    <string name="sidebar_enable">استخدام الشريط الجانبي</string>
     <string name="sidebar_label">الشريط الجانبي</string>
     <string name="sidebar_summary">فتح التطبيقات بسرعة في نافذة عائمة</string>
     <string name="sidebar_app_setting_label">التطبيقات المثبتة</string>

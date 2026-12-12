@@ -2,7 +2,7 @@
 <resources>
     <string name="app_name">Panel boczny</string>
     <!--SettingsFragment-->
-    <string name="enable_sideline">Używaj paska bocznego</string>
+    <string name="sidebar_enable">Używaj paska bocznego</string>
     <string name="sidebar_label">Pasek boczny</string>
     <string name="sidebar_summary">Otwieraj szybko aplikacje w pływającym oknie</string>
     <string name="sidebar_app_setting_label">Przypięte aplikacje</string>

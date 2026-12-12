@@ -2,7 +2,7 @@
 <resources>
     <string name="app_name">Postranní panel</string>
     <!--SettingsFragment-->
-    <string name="enable_sideline">Použít postranní panel</string>
+    <string name="sidebar_enable">Použít postranní panel</string>
     <string name="sidebar_label">Postranní panel</string>
     <string name="sidebar_summary">Rychle otevřete aplikace z plovoucího okna</string>
     <string name="sidebar_app_setting_label">Připnuté aplikace</string>

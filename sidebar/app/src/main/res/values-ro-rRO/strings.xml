@@ -2,7 +2,7 @@
 <resources>
     <string name="app_name">Bara laterală</string>
     <!--SettingsFragment-->
-    <string name="enable_sideline">Folosește bara laterală</string>
+    <string name="sidebar_enable">Folosește bara laterală</string>
     <string name="sidebar_label">Bara laterală</string>
     <string name="sidebar_summary">Deschideți rapid aplicațiile într-o fereastră plutitoare</string>
     <string name="sidebar_app_setting_label">Aplicații fixate</string>

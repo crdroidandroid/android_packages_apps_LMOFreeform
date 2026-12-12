@@ -2,7 +2,7 @@
 <resources>
     <string name="app_name">Kenar Çubuğu</string>
     <!--SettingsFragment-->
-    <string name="enable_sideline">Kenar çubuğu kullan</string>
+    <string name="sidebar_enable">Kenar çubuğu kullan</string>
     <string name="sidebar_label">Kenar Çubuğu</string>
     <string name="sidebar_summary">Uygulamaları hızlıca yüzen pencerede açın</string>
     <string name="sidebar_app_setting_label">Sabitlenmiş uygulamalar</string>

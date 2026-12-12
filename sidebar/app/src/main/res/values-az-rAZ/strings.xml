@@ -2,7 +2,7 @@
 <resources>
     <string name="app_name">Sidebar</string>
     <!--SettingsFragment-->
-    <string name="enable_sideline">Use Sidebar</string>
+    <string name="sidebar_enable">Use Sidebar</string>
     <string name="sidebar_label">Yan panel</string>
     <string name="sidebar_summary">Proqramları sürüşən pəncərədə tez açın</string>
     <string name="sidebar_app_setting_label">Sabitlənmiş tətbiqlər</string>

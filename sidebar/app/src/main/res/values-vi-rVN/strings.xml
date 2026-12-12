@@ -2,7 +2,7 @@
 <resources>
     <string name="app_name">Thanh bên</string>
     <!--SettingsFragment-->
-    <string name="enable_sideline">Sử dụng thanh bên</string>
+    <string name="sidebar_enable">Sử dụng thanh bên</string>
     <string name="sidebar_label">Thanh bên</string>
     <string name="sidebar_summary">Mở nhanh ứng dụng trong cửa sổ nổi</string>
     <string name="sidebar_app_setting_label">Ứng dụng được ghim</string>

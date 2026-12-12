@@ -2,7 +2,7 @@
 <resources>
     <string name="app_name">Seitenleiste</string>
     <!--SettingsFragment-->
-    <string name="enable_sideline">Seitenleiste verwenden</string>
+    <string name="sidebar_enable">Seitenleiste verwenden</string>
     <string name="sidebar_label">Seitenleiste</string>
     <string name="sidebar_summary">Schnellstart von Apps in einem schwebenden Fenster</string>
     <string name="sidebar_app_setting_label">Angeheftete Apps</string>

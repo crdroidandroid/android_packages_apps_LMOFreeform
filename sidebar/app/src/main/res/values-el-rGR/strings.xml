@@ -2,7 +2,7 @@
 <resources>
     <string name="app_name">Πλαϊνή μπάρα</string>
     <!--SettingsFragment-->
-    <string name="enable_sideline">Χρήση Πλαϊνής Μπάρας</string>
+    <string name="sidebar_enable">Χρήση Πλαϊνής Μπάρας</string>
     <string name="sidebar_label">Πλαϊνή μπάρα</string>
     <string name="sidebar_summary">Γρήγορο άνοιγμα εφαρμογών σε αιωρούμενο παράθυρο</string>
     <string name="sidebar_app_setting_label">Καρφιτσωμένες εφαρμογές</string>

@@ -2,7 +2,7 @@
 <resources>
     <string name="app_name">Barra lateral</string>
     <!--SettingsFragment-->
-    <string name="enable_sideline">Usar Barra lateral</string>
+    <string name="sidebar_enable">Usar Barra lateral</string>
     <string name="sidebar_label">Barra lateral</string>
     <string name="sidebar_summary">Abrir aplicações rapidamente numa janela flutuante</string>
     <string name="sidebar_app_setting_label">Aplicações afixadas</string>

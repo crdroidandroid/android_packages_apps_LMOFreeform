@@ -2,7 +2,7 @@
 <resources>
     <string name="app_name">Бічна панель</string>
     <!--SettingsFragment-->
-    <string name="enable_sideline">Використовувати бічну панель</string>
+    <string name="sidebar_enable">Використовувати бічну панель</string>
     <string name="sidebar_label">Бічна панель</string>
     <string name="sidebar_summary">Швидко відкривати застосунки у пливучому вікні</string>
     <string name="sidebar_app_setting_label">Закріплені додатки</string>

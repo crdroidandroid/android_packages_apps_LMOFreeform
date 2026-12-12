@@ -2,7 +2,7 @@
 <resources>
     <string name="app_name">ساید بار</string>
     <!--SettingsFragment-->
-    <string name="enable_sideline">استفاده از ساید بار</string>
+    <string name="sidebar_enable">استفاده از ساید بار</string>
     <string name="sidebar_label">ساید بار</string>
     <string name="sidebar_summary">بازکردن سریع برنامه ها در پنجره شناور</string>
     <string name="sidebar_app_setting_label">برنامه های پین شده</string>

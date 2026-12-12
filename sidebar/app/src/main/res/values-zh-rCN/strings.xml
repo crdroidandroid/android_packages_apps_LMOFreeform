@@ -2,7 +2,7 @@
 <resources>
     <string name="app_name">侧边栏</string>
     <!--SettingsFragment-->
-    <string name="enable_sideline">使用侧边栏</string>
+    <string name="sidebar_enable">使用侧边栏</string>
     <string name="sidebar_label">侧边栏</string>
     <string name="sidebar_summary">快速打开小窗化应用</string>
     <string name="sidebar_app_setting_label">固定的应用</string>

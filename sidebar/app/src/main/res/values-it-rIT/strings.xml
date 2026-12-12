@@ -2,7 +2,7 @@
 <resources>
     <string name="app_name">Sidebar</string>
     <!--SettingsFragment-->
-    <string name="enable_sideline">Usa Sidebar</string>
+    <string name="sidebar_enable">Usa Sidebar</string>
     <string name="sidebar_label">Sidebar</string>
     <string name="sidebar_summary">Apri rapidamente le app in una finestra fluttuante</string>
     <string name="sidebar_app_setting_label">App fissate</string>

@@ -2,7 +2,7 @@
 <resources>
     <string name="app_name">Бакавая панэль</string>
     <!--SettingsFragment-->
-    <string name="enable_sideline">Выкарыстоўваць бакавую панэль</string>
+    <string name="sidebar_enable">Выкарыстоўваць бакавую панэль</string>
     <string name="sidebar_label">Бакавая панэль</string>
     <string name="sidebar_summary">Хутка адкрывайце праграмы ў плаваючым акне</string>
     <string name="sidebar_app_setting_label">Замацаваныя праграмы</string>
