@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">ساید بار</string>
     <!--SettingsFragment-->
     <string name="sidebar_enable">استفاده از ساید بار</string>
     <string name="sidebar_label">ساید بار</string>

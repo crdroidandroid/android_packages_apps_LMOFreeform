@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Bara laterală</string>
     <!--SettingsFragment-->
     <string name="sidebar_enable">Folosește bara laterală</string>
     <string name="sidebar_label">Bara laterală</string>

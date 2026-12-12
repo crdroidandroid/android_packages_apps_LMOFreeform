@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Kenar Çubuğu</string>
     <!--SettingsFragment-->
     <string name="sidebar_enable">Kenar çubuğu kullan</string>
     <string name="sidebar_label">Kenar Çubuğu</string>

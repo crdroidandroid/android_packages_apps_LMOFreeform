@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">サイドバー</string>
     <!--SettingsFragment-->
     <string name="sidebar_enable">サイドバーを使用</string>
     <string name="sidebar_label">サイドバー</string>

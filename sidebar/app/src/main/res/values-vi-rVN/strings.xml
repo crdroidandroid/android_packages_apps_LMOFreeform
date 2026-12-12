@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Thanh bên</string>
     <!--SettingsFragment-->
     <string name="sidebar_enable">Sử dụng thanh bên</string>
     <string name="sidebar_label">Thanh bên</string>

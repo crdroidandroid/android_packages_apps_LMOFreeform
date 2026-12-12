@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">LMOFreeform</string>
+    <string name="app_name" translatable="false">Freeform</string>
     <string name="maximize">Maximize</string>
     <string name="close">Close</string>
     <string name="back">Back</string>

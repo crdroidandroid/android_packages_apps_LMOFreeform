@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">الشريط الجانبي</string>
     <!--SettingsFragment-->
     <string name="sidebar_enable">استخدام الشريط الجانبي</string>
     <string name="sidebar_label">الشريط الجانبي</string>

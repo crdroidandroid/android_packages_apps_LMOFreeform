@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">側邊欄</string>
     <!--SettingsFragment-->
     <string name="sidebar_enable">使用側邊欄</string>
     <string name="sidebar_label">側邊欄 </string>

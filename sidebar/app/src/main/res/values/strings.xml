@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">Sidebar</string>
+    <string name="app_name" translatable="false">Sidebar</string>
 
     <!--SettingsFragment-->
     <string name="sidebar_enable">Use Sidebar</string>
