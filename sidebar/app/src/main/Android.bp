@@ -30,6 +30,7 @@ android_app {
         "androidx.compose.runtime_runtime",
         "androidx.core_core-ktx",
         "androidx.room_room-ktx",
+        "com.crdroid.apps.resources",
         "com.google.android.material_material",
         "lottie",
     ],

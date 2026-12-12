@@ -43,7 +43,7 @@
                     android:src="@drawable/ic_maximize" />
                 <TextView
                     style="@style/MenuItemText"
-                    android:text="@string/maximize" />
+                    android:text="@string/freeform_maximize" />
             </LinearLayout>
 
             <LinearLayout

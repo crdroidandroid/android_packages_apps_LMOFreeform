@@ -27,6 +27,7 @@ android_app {
     static_libs: [
         "androidx-constraintlayout_constraintlayout",
         "androidx.cardview_cardview",
+        "com.crdroid.apps.resources",
     ],
     required: ["privapp_allowlist_com.libremobileos.freeform"],
 }
