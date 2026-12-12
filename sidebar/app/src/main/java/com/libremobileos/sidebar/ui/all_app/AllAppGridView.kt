@@ -107,14 +107,14 @@ private fun AllAppSearchField(
         IconButton(onClick = { onQueryChange("") }) {
             Icon(
                 imageVector = Icons.Outlined.Close,
-                contentDescription = stringResource(R.string.all_app_search_clear)
+                contentDescription = stringResource(R.string.sidebar_all_app_search_clear)
             )
         }
     }
     TextField(
         value = query,
         onValueChange = onQueryChange,
-        placeholder = { Text(stringResource(R.string.all_app_search)) },
+        placeholder = { Text(stringResource(R.string.sidebar_all_app_search)) },
         leadingIcon = { Icon(imageVector = Icons.Outlined.Search, contentDescription = null) },
         trailingIcon = if (query.isNotEmpty()) clearButton else null,
         singleLine = true,
