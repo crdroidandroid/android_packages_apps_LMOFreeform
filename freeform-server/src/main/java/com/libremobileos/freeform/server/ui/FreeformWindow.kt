@@ -7,11 +7,14 @@ import android.annotation.SuppressLint
 import android.app.ActivityManager
 import android.app.PendingIntent
 import android.content.BroadcastReceiver
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.ActivityInfo
 import android.content.res.Configuration
+import android.graphics.Bitmap
+import android.graphics.Insets
 import android.graphics.drawable.Drawable
 import android.hardware.display.DisplayManager
 import android.net.Uri
@@ -41,8 +44,11 @@ import android.view.animation.PathInterpolator
 import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.TextView
+import android.window.ScreenCaptureInternal
 import com.android.internal.dynamicanimation.animation.SpringAnimation
 import com.android.internal.dynamicanimation.animation.SpringForce
+import com.android.internal.util.ScreenshotHelper
+import com.android.internal.util.ScreenshotRequest
 import com.android.server.LocalServices
 import com.android.server.ServiceThread
 import com.android.server.wm.LMOFreeformImeHelper
@@ -79,6 +85,7 @@ class FreeformWindow(
     private var minimizedIconContainer: View? = null
     private var minimizedIconImage: ImageView? = null
     private var appMenu: FreeformMenu? = null
+    private val screenshotHelper by lazy { ScreenshotHelper(context) }
     var veilView: ViewGroup? = null
     var displayId = Display.INVALID_DISPLAY
         private set
@@ -985,6 +992,54 @@ class FreeformWindow(
             runCatching {
                 SystemServiceHolder.activityTaskManager.moveRootTaskToDisplay(taskId, Display.DEFAULT_DISPLAY)
             }.onFailure { Slog.e(TAG, "moveRootTaskToDisplay failed: $it") }
+        }
+    }
+
+    /** Whether a screenshot may show the content, which a secure window does not allow. */
+    fun canTakeScreenshot() =
+        windowParams.flags and WindowManager.LayoutParams.FLAG_SECURE == 0
+
+    /**
+     * Hands the content of the window to the screenshot UI of SystemUI.
+     * Called in system handler
+     */
+    fun takeScreenshot() {
+        if (isClosing || !canTakeScreenshot()) return
+        val sc = contentSurfaceControl ?: return
+        val view = freeformView ?: return
+        val location = IntArray(2).also { view.getLocationOnScreen(it) }
+        val bounds = Rect(location[0], location[1],
+            location[0] + view.width, location[1] + view.height)
+        val taskId = freeformTaskStackListener?.taskId ?: -1
+        val userId = if (appConfig.userId >= 0) appConfig.userId else ActivityManager.getCurrentUser()
+        val topComponent = if (appConfig.activityName.isEmpty()) null
+            else ComponentName(appConfig.packageName, appConfig.activityName)
+        postOnWorkerHandler {
+            if (!sc.isValid) return@postOnWorkerHandler
+            val bitmap = runCatching {
+                ScreenCaptureInternal.captureLayers(
+                    ScreenCaptureInternal.LayerCaptureArgs.Builder(sc)
+                        .setChildrenOnly(false)
+                        .build()
+                )?.asBitmap()?.let {
+                    // SystemUI receives the image as a HardwareBuffer.
+                    if (it.config == Bitmap.Config.HARDWARE) it
+                    else it.copy(Bitmap.Config.HARDWARE, false)
+                }
+            }.onFailure { Slog.e(TAG, "captureLayers failed: $it") }.getOrNull()
+            if (bitmap == null) return@postOnWorkerHandler
+            val request = ScreenshotRequest.Builder(
+                WindowManager.TAKE_SCREENSHOT_PROVIDED_IMAGE,
+                WindowManager.ScreenshotSource.SCREENSHOT_OTHER)
+                .setTopComponent(topComponent)
+                .setTaskId(taskId)
+                .setUserId(userId)
+                .setBitmap(bitmap)
+                .setBoundsOnScreen(bounds)
+                .setInsets(Insets.NONE)
+                .build()
+            runCatching { screenshotHelper.takeScreenshot(request, workerHandler, null) }
+                .onFailure { Slog.e(TAG, "takeScreenshot failed: $it") }
         }
     }
 

@@ -46,6 +46,17 @@
                     android:text="@string/maximize" />
             </LinearLayout>
 
+            <LinearLayout
+                android:tag="menuScreenshot"
+                style="@style/MenuItem">
+                <ImageView
+                    style="@style/MenuItemIcon"
+                    android:src="@drawable/ic_screenshot" />
+                <TextView
+                    style="@style/MenuItemText"
+                    android:text="@string/freeform_screenshot" />
+            </LinearLayout>
+
             <!-- A plain View would take all the width offered and widen the menu. -->
             <FrameLayout
                 android:layout_width="match_parent"

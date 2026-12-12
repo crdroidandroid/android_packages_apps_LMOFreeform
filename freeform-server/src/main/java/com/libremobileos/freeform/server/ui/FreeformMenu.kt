@@ -68,13 +68,19 @@ class FreeformMenu(
         val menu = resourceHolder.getLayout(MENU_LAYOUT) ?: return
         val pin = resourceHolder.getLayoutChildViewByTag<View>(menu, "menuPin")
         val maximize = resourceHolder.getLayoutChildViewByTag<View>(menu, "menuMaximize")
+        val screenshot = resourceHolder.getLayoutChildViewByTag<View>(menu, "menuScreenshot")
         val appInfo = resourceHolder.getLayoutChildViewByTag<View>(menu, "menuAppInfo")
         val restart = resourceHolder.getLayoutChildViewByTag<View>(menu, "menuRestart")
         val forceClose = resourceHolder.getLayoutChildViewByTag<View>(menu, "menuForceClose")
-        if (pin == null || maximize == null || appInfo == null || restart == null ||
-                forceClose == null) return
+        if (pin == null || maximize == null || screenshot == null || appInfo == null ||
+                restart == null || forceClose == null) return
         pin.setOnClickListener { onItemClick { handleHangUp() } }
         maximize.setOnClickListener { onItemClick { maximize() } }
+        if (window.canTakeScreenshot()) {
+            screenshot.setOnClickListener { onItemClick { takeScreenshot() } }
+        } else {
+            screenshot.visibility = View.GONE
+        }
         appInfo.setOnClickListener { onItemClick { openAppInfo() } }
         if (window.canRestartApp()) restart.setOnClickListener { onItemClick { restartApp() } }
         else restart.visibility = View.GONE
